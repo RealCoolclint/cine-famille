@@ -312,7 +312,10 @@ function genres() {
 }
 
 function heroHtml(f, spin) {
-  if (!f) return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
+  if (!f) {
+    if (pool().length) return `<div class="empty">Prêt ? Appuie sur Tirer au sort pour que le hasard choisisse la soirée.</div>`;
+    return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
+  }
   const plats = f.mine.length ? "Sur " + f.mine.join(", ") : f.cat ? (f.loc.length ? "En location ou achat" : "Pas en streaming en ce moment") : "Plateformes pas encore chargées";
   return `<div class="hero${spin ? " spin" : ""}">
     ${poster(f)}
