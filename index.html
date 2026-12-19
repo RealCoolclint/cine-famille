@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciné en famille</title>
+<meta name="theme-color" content="#0f1115">
+<style>
+  :root {
+    --bg: #0f1115; --panel: #181b22; --panel2: #20242d; --line: #2b303b;
+    --text: #eef0f4; --muted: #9aa3b2; --accent: #f5b942; --accent-ink: #1a1405;
+    --ok: #4cc38a; --warn: #e5786d; --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { min-height: 100vh; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  textarea { width: 100%; resize: vertical; }
+  h1, h2, h3 { margin: 0; }
+
+  header { position: sticky; top: 0; z-index: 20; background: rgba(15,17,21,.92); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line); }
+  .bar { max-width: 1200px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: .2px; }
+  .logo span { color: var(--accent); }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav button { background: transparent; border: 0; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; }
+  nav button.on { background: var(--panel2); color: var(--text); }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 80px; }
+  .banner { background: #3a2f10; color: #ffd98a; padding: 8px 16px; text-align: center; font-size: 14px; }
+
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; padding: 10px 18px; font-weight: 600; }
+  .btn:hover { border-color: #3c4352; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.big { padding: 14px 26px; font-size: 18px; }
+  .btn.small { padding: 6px 12px; font-size: 14px; }
+  .btn.danger { color: var(--warn); }
+  .btn[disabled] { opacity: .5; cursor: default; }
+
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+  .filters label { color: var(--muted); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
+  .pills { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+  .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
+  .pill.on { background: var(--text); color: #101216; border-color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: minmax(180px, 320px) 1fr; gap: 28px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin-bottom: 26px; }
+  .hero .poster { width: 100%; }
+  .hero h2 { font-size: 34px; line-height: 1.1; margin-bottom: 6px; }
+  .hero .sub { color: var(--muted); margin-bottom: 14px; }
+  .hero p { line-height: 1.55; color: #d4d8e0; max-width: 62ch; }
+  .hero .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  .hero.spin .poster { filter: saturate(.7); }
+  .empty { color: var(--muted); padding: 40px 10px; text-align: center; }
+  @media (max-width: 700px) { .hero { grid-template-columns: 1fr 1.4fr; gap: 14px; padding: 14px; } .hero h2 { font-size: 22px; } .hero p { display: none; } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+  .card { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-self: start; width: 100%; }
+  footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 40px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .card .t { font-weight: 650; margin-top: 8px; font-size: 15px; line-height: 1.25; }
+  .card .m { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card:hover .poster, .card:focus-visible .poster { outline: 2px solid var(--accent); }
+  .poster { position: relative; aspect-ratio: 2 / 3; border-radius: var(--radius); overflow: hidden; background: var(--panel2); }
+  .poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .poster.ph { display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-weight: 700;
+    background: linear-gradient(160deg, hsl(var(--h) 45% 28%), hsl(calc(var(--h) + 40) 50% 14%)); }
+  .poster .seen { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.7); color: var(--ok); font-size: 12px;
+    border-radius: 999px; padding: 3px 8px; font-weight: 700; }
+  .badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+  .b { font-size: 11.5px; border-radius: 6px; padding: 2px 7px; font-weight: 700; background: var(--panel2); color: var(--muted); }
+  .b.sub { background: #123a2a; color: var(--ok); }
+  .b.none { color: #7b8392; }
+
+  .list { display: grid; gap: 12px; }
+  .row { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; background: var(--panel);
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: left; width: 100%; }
+  .row .poster { border-radius: 8px; }
+  .row .t { font-weight: 700; }
+  .row .m { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .score { font-size: 22px; font-weight: 800; color: var(--accent); padding: 0 8px; }
+
+  .section { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+  .section h3 { margin-bottom: 10px; }
+  .muted { color: var(--muted); }
+  .checks { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+  .checks label { display: inline-flex; gap: 8px; align-items: center; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 50; display: flex; align-items: flex-start;
+    justify-content: center; overflow-y: auto; padding: 24px 12px; }
+  .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; width: 100%; max-width: 760px; padding: 22px; position: relative; }
+  .modal .x { position: absolute; top: 12px; right: 12px; background: var(--panel2); border: 0; border-radius: 999px; width: 36px; height: 36px; font-size: 18px; }
+  .detail { display: grid; grid-template-columns: minmax(130px, 230px) 1fr; gap: 22px; }
+  .detail h2 { font-size: 28px; padding-right: 40px; }
+  .detail .sub { color: var(--muted); margin: 6px 0 12px; }
+  .detail p { line-height: 1.55; }
+  .kv { margin: 12px 0; font-size: 14px; }
+  .kv b { display: block; color: var(--muted); font-weight: 600; margin-bottom: 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  @media (max-width: 620px) { .detail { grid-template-columns: 1fr; } .detail .poster { max-width: 200px; } }
+
+  .form { display: grid; gap: 12px; margin-top: 14px; }
+  .who { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
+  .stars { display: inline-flex; gap: 2px; }
+  .star { background: none; border: 0; font-size: 30px; color: #3a4050; padding: 0 2px; line-height: 1; }
+  .star.on { color: var(--accent); }
+
+  .search { display: flex; gap: 8px; margin-bottom: 16px; }
+  .search input { flex: 1; }
+  .res { display: grid; grid-template-columns: 70px 1fr; gap: 14px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 12px; }
+  .res .syn { color: var(--muted); font-size: 14px; margin: 6px 0 10px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .res .acts { margin-top: 0; align-items: center; }
+
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #101216;
+    padding: 12px 20px; border-radius: 999px; font-weight: 600; z-index: 80; max-width: 90vw; }
+  .toast.err { background: var(--warn); color: #fff; }
+  .login { max-width: 360px; margin: 12vh auto; text-align: center; }
+  .login input { width: 100%; text-align: center; font-size: 22px; letter-spacing: 6px; margin: 16px 0; }
+  .spinner { color: var(--muted); padding: 60px 0; text-align: center; }
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<header>
+  <div class="bar">
+    <div class="logo">Ciné <span>en famille</span></div>
+    <nav id="nav"></nav>
+  </div>
+</header>
+<main id="app"><div class="spinner">Chargement…</div></main>
+<footer>Ce produit utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB. Les informations de disponibilité en streaming sont fournies par JustWatch.</footer>
+<div id="modal"></div>
+<div id="toast"></div>
+<noscript>Cette page a besoin de JavaScript.</noscript>
+
+<script src="config.js"></script>
+<script>
+"use strict";
+/* ============================================================
+   Ciné en famille : appli web
+   Les données viennent du Google Sheet via le script Apps Script.
+   ============================================================ */
+const C = window.CONFIG || {};
+const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
+const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
+const PORTES = ["", "Notre enfance", "Choix des enfants", "Découverte", "Grand classique"];
+const HORIZONS = ["Maintenant", "Bientôt", "Plus tard"];
+
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage indisponible */ } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* idem */ } }
+};
+
+const state = {
+  demo: false, pin: store.get("pin", ""), data: null, films: [],
+  subs: store.get("subs", null) || SUBS.map(s => s[0]),
+  view: "soiree",
+  soir: { onlyAvail: true, maxMin: 0, horizon: "Maintenant", genre: "", pick: null, rolling: false },
+  cat: { q: "", statut: "À voir", plat: "", horizon: "" },
+  results: [], busy: false
+};
+
+/* ---------- Données ---------- */
+
+async function api(action, payload) {
+  if (state.demo) return demoApi(action, payload || {});
+  const r = await fetch(C.SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ pin: state.pin, action }, payload || {}))
+  });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || "Erreur");
+  return j.data;
+}
+
+async function loadData() {
+  state.data = await api("list");
+  buildFilms();
+}
+
+function mins(f) {
+  const m = /(\d+)\s*h\s*(\d+)?/i.exec(f || "");
+  if (m) return Number(m[1]) * 60 + Number(m[2] || 0);
+  const n = /(\d+)\s*(min|mn)/i.exec(f || "");
+  return n ? Number(n[1]) : 0;
+}
+function fmtMin(n) { n = Math.round(Number(n) || 0); return n ? Math.floor(n / 60) + "h" + String(n % 60).padStart(2, "0") : ""; }
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso + "T12:00:00");
+  return isNaN(d) ? String(iso) : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+}
+function split(s) { return String(s || "").split("|").map(x => x.trim()).filter(Boolean); }
+function hue(s) { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360; return h; }
+function avg(arr) { const a = arr.filter(x => typeof x === "number" && !isNaN(x)); return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
+function fmtNote(n) { return n == null ? "" : n.toFixed(1).replace(".", ","); }
+
+function buildFilms() {
+  const d = state.data;
+  const cat = {};
+  d.cat.forEach(c => { cat[c.titre] = c; });
+  const logs = {};
+  d.log.forEach(l => { if (l.film && String(l.film).indexOf("Exemple") !== 0) (logs[l.film] = logs[l.film] || []).push(l); });
+  const films = [], seen = new Set();
+  function mk(titre, o) {
+    const c = cat[titre] && cat[titre].tmdb ? cat[titre] : null;
+    const abo = c ? split(c.abo) : [], loc = c ? split(c.loc) : [];
+    const mine = SUBS.filter(s => state.subs.includes(s[0]) && abo.some(x => s[1].test(x))).map(s => s[0]);
+    const lg = (logs[titre] || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const f = Object.assign({
+      titre, genre: "", duree: "", horizon: "", statut: "À voir", remarques: "", pourquoi: "",
+      cat: c, poster: c ? c.affiche : "", synopsis: c ? c.synopsis : "", annee: c ? c.annee : "",
+      runtime: mins(o.duree) || (c ? Number(c.duree) || 0 : 0), abo, loc, mine, logs: lg
+    }, o);
+    f.noteFamille = avg(lg.map(l => typeof l.moyenne === "number" ? l.moyenne : null));
+    f.derniere = lg.length ? lg[0].date : "";
+    return f;
+  }
+  d.watch.forEach(w => {
+    if (!w.titre) return;
+    films.push(mk(w.titre, { genre: w.genre, duree: w.duree, horizon: w.horizon, statut: w.statut || "À voir", remarques: w.remarques, src: "watch" }));
+    seen.add(w.titre);
+  });
+  d.ideas.forEach(i => {
+    if (!i.titre || seen.has(i.titre) || i.verdict !== "À examiner") return;
+    films.push(mk(i.titre, { genre: i.genre, duree: i.duree, horizon: i.horizon, statut: "Idée", pourquoi: i.pourquoi, remarques: i.remarques, src: "ideas" }));
+    seen.add(i.titre);
+  });
+  d.wish.forEach(w => {
+    if (!w.titre || String(w.titre).indexOf("Exemple") === 0 || seen.has(w.titre)) return;
+    if (w.verdict === "Écarté" || /Ajouté/.test(w.verdict || "")) return;
+    films.push(mk(w.titre, { statut: "Envie", pourquoi: w.pourquoi, par: w.par, remarques: w.remarques, src: "wish" }));
+    seen.add(w.titre);
+  });
+  state.films = films;
+}
+
+/* ---------- Petits composants ---------- */
+
+function poster(f, extra) {
+  const ph = `<div class="poster ph" style="--h:${hue(f.titre)}"><span>${esc(f.titre)}</span></div>`;
+  if (!f.poster) return ph;
+  const seen = f.statut === "Vu en famille" ? '<span class="seen">Vu</span>' : "";
+  return `<div class="poster">${seen}<img class="p" loading="lazy" src="${esc(f.poster)}" alt="Affiche de ${esc(f.titre)}" data-t="${esc(f.titre)}" data-h="${hue(f.titre)}"></div>`;
+}
+document.addEventListener("error", e => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && t.classList.contains("p")) {
+    const d = document.createElement("div");
+    d.className = "poster ph"; d.style.setProperty("--h", t.dataset.h);
+    d.innerHTML = "<span>" + esc(t.dataset.t) + "</span>";
+    t.closest(".poster").replaceWith(d);
+  }
+}, true);
+
+function badges(f) {
+  if (!f.cat) return "";
+  let h = f.mine.map(n => `<span class="b sub">${esc(n)}</span>`).join("");
+  if (!f.mine.length) h = f.loc.length ? '<span class="b">Location</span>' : '<span class="b none">Pas en streaming</span>';
+  return `<div class="badges">${h}</div>`;
+}
+function metaLine(f) {
+  return [f.annee, fmtMin(f.runtime), f.genre].filter(Boolean).join(" · ");
+}
+function card(f) {
+  return `<button class="card" data-act="open" data-t="${esc(f.titre)}">${poster(f)}${badges(f)}
+    <div class="t">${esc(f.titre)}</div><div class="m">${esc(metaLine(f))}</div></button>`;
+}
+
+function toast(msg, err) {
+  const el = $("#toast");
+  el.innerHTML = `<div class="toast${err ? " err" : ""}">${esc(msg)}</div>`;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { el.innerHTML = ""; }, err ? 6000 : 2800);
+}
+
+/* ---------- Vues ---------- */
+
+const NAV = [["soiree", "Ce soir"], ["catalogue", "Catalogue"], ["vus", "Déjà vus"], ["ajouter", "Ajouter"], ["reglages", "Réglages"]];
+
+function render() {
+  $("#nav").innerHTML = NAV.map(n => `<button data-act="nav" data-v="${n[0]}" class="${state.view === n[0] ? "on" : ""}">${n[1]}</button>`).join("");
+  const v = { soiree: viewSoiree, catalogue: viewCatalogue, vus: viewVus, ajouter: viewAjouter, reglages: viewReglages }[state.view];
+  $("#app").innerHTML = v();
+  if (state.view === "catalogue") fillGrid();
+}
+
+function pool() {
+  const s = state.soir;
+  const hasData = state.films.some(f => f.cat);
+  return state.films.filter(f => {
+    if (!["À voir", "Idée", "Envie"].includes(f.statut)) return false;
+    if (s.horizon && f.horizon && f.horizon !== s.horizon) return false;
+    if (s.maxMin && f.runtime && f.runtime > s.maxMin) return false;
+    if (s.genre && !String(f.genre).toLowerCase().includes(s.genre.toLowerCase())) return false;
+    if (s.onlyAvail && hasData && !(f.mine.length || f.loc.length === 0 && !f.cat)) return false;
+    return true;
+  });
+}
+
+function genres() {
+  const set = new Set();
+  state.films.forEach(f => { const w = String(f.genre || "").trim().split(/[\s,/]+/)[0]; if (w) set.add(w); });
+  return Array.from(set).sort((a, b) => a.localeCompare(b, "fr"));
+}
+
+function heroHtml(f, spin) {
+  if (!f) return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
+  const plats = f.mine.length ? "Sur " + f.mine.join(", ") : f.cat ? (f.loc.length ? "En location ou achat" : "Pas en streaming en ce moment") : "Plateformes pas encore chargées";
+  return `<div class="hero${spin ? " spin" : ""}">
+    ${poster(f)}
+    <div>
+      <h2>${esc(f.titre)}</h2>
+      <div class="sub">${esc(metaLine(f))}${f.horizon ? " · " + esc(f.horizon) : ""}</div>
+      <div class="badges" style="margin:0 0 12px">${f.mine.map(n => `<span class="b sub">${esc(n)}</span>`).join("")}</div>
+      <p>${esc(f.synopsis || f.pourquoi || f.remarques || "")}</p>
+      <div class="muted" style="margin-top:10px;font-size:14px">${esc(plats)}</div>
+      ${spin ? "" : `<div class="acts">
+        <button class="btn primary" data-act="open" data-t="${esc(f.titre)}">Voir la fiche</button>
+        <button class="btn" data-act="logfor" data-t="${esc(f.titre)}">On le regarde</button>
+        <button class="btn" data-act="pick">Un autre</button>
+      </div>`}
+    </div>
+  </div>`;
+}
+
+function viewSoiree() {
+  const s = state.soir, p = pool();
+  const hasData = state.films.some(f => f.cat);
+  const pick = s.pick && state.films.find(f => f.titre === s.pick);
+  const others = p.filter(f => f.titre !== s.pick).sort(() => Math.random() - .5).slice(0, 6);
+  return `
+  <div class="filters">
+    <button class="btn primary big" data-act="pick" ${s.rolling ? "disabled" : ""}>Tirer au sort</button>
+    <label><select data-f="horizon"><option value="">Tous horizons</option>${HORIZONS.map(h => `<option ${s.horizon === h ? "selected" : ""}>${h}</option>`).join("")}</select></label>
+    <label><select data-f="maxMin">${[[0, "Toute durée"], [100, "Moins de 1h40"], [120, "Moins de 2h"]].map(o => `<option value="${o[0]}" ${s.maxMin === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
+    <label><select data-f="genre"><option value="">Tous genres</option>${genres().map(g => `<option ${s.genre === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+    ${hasData ? `<label><input type="checkbox" data-f="onlyAvail" ${s.onlyAvail ? "checked" : ""}> Seulement ce qui est sur nos abonnements</label>` : ""}
+  </div>
+  <div id="hero">${heroHtml(pick, s.rolling)}</div>
+  <div class="muted" style="margin:0 0 10px">${p.length} film${p.length > 1 ? "s" : ""} possible${p.length > 1 ? "s" : ""} avec ces filtres</div>
+  ${others.length ? `<h3 style="margin-bottom:12px">D'autres idées</h3><div class="grid">${others.map(card).join("")}</div>` : ""}`;
+}
+
+function viewCatalogue() {
+  const c = state.cat;
+  const n = s => state.films.filter(f => f.statut === s).length;
+  return `
+  <div class="filters">
+    <input type="search" id="q" placeholder="Chercher un titre" value="${esc(c.q)}">
+    <div class="pills">${[["À voir", "À voir (" + n("À voir") + ")"], ["Idée", "Idées (" + n("Idée") + ")"], ["Envie", "Envies (" + n("Envie") + ")"], ["Vu en famille", "Vus (" + n("Vu en famille") + ")"], ["", "Tous"]]
+      .map(p => `<button class="pill ${c.statut === p[0] ? "on" : ""}" data-act="cstat" data-v="${esc(p[0])}">${esc(p[1])}</button>`).join("")}</div>
+    <label><select data-c="plat"><option value="">Toutes plateformes</option><option value="*" ${c.plat === "*" ? "selected" : ""}>Sur nos abonnements</option>${SUBS.map(s => `<option ${c.plat === s[0] ? "selected" : ""}>${esc(s[0])}</option>`).join("")}</select></label>
+    <label><select data-c="horizon"><option value="">Tous horizons</option>${HORIZONS.map(h => `<option ${c.horizon === h ? "selected" : ""}>${h}</option>`).join("")}</select></label>
+  </div>
+  <div id="grid"></div>`;
+}
+
+function fillGrid() {
+  const c = state.cat, q = c.q.trim().toLowerCase();
+  const list = state.films.filter(f => {
+    if (c.statut && f.statut !== c.statut) return false;
+    if (c.horizon && f.horizon !== c.horizon) return false;
+    if (q && !f.titre.toLowerCase().includes(q)) return false;
+    if (c.plat === "*" && !f.mine.length) return false;
+    if (c.plat && c.plat !== "*" && !f.cat) return false;
+    if (c.plat && c.plat !== "*") {
+      const re = (SUBS.find(s => s[0] === c.plat) || [])[1];
+      if (!re || !f.abo.some(x => re.test(x))) return false;
+    }
+    return true;
+  }).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+  $("#grid").innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">Rien ici pour le moment.</div>`;
+}
+
+function viewVus() {
+  const vus = state.films.filter(f => f.statut === "Vu en famille")
+    .sort((a, b) => String(b.derniere).localeCompare(String(a.derniere)) || a.titre.localeCompare(b.titre, "fr"));
+  if (!vus.length) return `<div class="empty">Aucun film vu pour le moment.</div>`;
+  return `<div class="muted" style="margin-bottom:12px">${vus.length} film${vus.length > 1 ? "s" : ""} vu${vus.length > 1 ? "s" : ""} en famille</div>
+  <div class="list">${vus.map(f => `<button class="row" data-act="open" data-t="${esc(f.titre)}">
+    ${poster(f)}
+    <div><div class="t">${esc(f.titre)}</div>
+    <div class="m">${esc(f.derniere ? "Vu le " + fmtDate(f.derniere) : "Date inconnue")}${f.remarques ? " · " + esc(f.remarques) : ""}</div></div>
+    <div class="score">${f.noteFamille != null ? fmtNote(f.noteFamille) : ""}</div></button>`).join("")}</div>`;
+}
+
+function viewAjouter() {
+  return `
+  <div class="section">
+    <h3>Chercher un film à ajouter</h3>
+    <div class="search"><input type="search" id="tq" placeholder="Titre du film"><button class="btn primary" data-act="tsearch">Chercher</button></div>
+    <div id="results">${resultsHtml()}</div>
+  </div>`;
+}
+function resultsHtml() {
+  if (!state.results.length) return `<div class="muted">Tape un titre pour voir les affiches et ajouter le film à la liste.</div>`;
+  return state.results.map((r, i) => `<div class="res">
+    ${r.affiche ? `<div class="poster"><img class="p" src="${esc(r.affiche)}" alt="" data-t="${esc(r.titre)}" data-h="${hue(r.titre)}"></div>` : `<div class="poster ph" style="--h:${hue(r.titre)}"><span>${esc(r.titre)}</span></div>`}
+    <div><b>${esc(r.titre)}</b> <span class="muted">${esc(r.annee)}</span>
+    <div class="syn">${esc(r.synopsis)}</div>
+    <div class="acts">
+      <button class="btn small primary" data-act="addwatch" data-i="${i}">Ajouter à la Watchlist</button>
+      <select id="par${i}">${PEOPLE.map(p => `<option>${p[1]}</option>`).join("")}</select>
+      <button class="btn small" data-act="addwish" data-i="${i}">C'est son envie</button>
+    </div></div></div>`).join("");
+}
+
+function viewReglages() {
+  return `
+  <div class="section"><h3>Nos abonnements</h3>
+    <div class="muted" style="margin-bottom:10px">Décoche ce que vous n'avez pas. Le catalogue et le tirage au sort s'adaptent.</div>
+    <div class="checks">${SUBS.map(s => `<label><input type="checkbox" data-sub="${esc(s[0])}" ${state.subs.includes(s[0]) ? "checked" : ""}> ${esc(s[0])}</label>`).join("")}</div>
+  </div>
+  <div class="section"><h3>Affiches et plateformes</h3>
+    <div class="muted" style="margin-bottom:10px">Les données viennent de TMDB (JustWatch) et se mettent à jour chaque lundi. Les disponibilités sont indicatives : vérifie sur la plateforme.</div>
+    <button class="btn" data-act="refresh" ${state.busy ? "disabled" : ""}>${state.busy ? "Mise à jour en cours…" : "Actualiser maintenant"}</button>
+  </div>
+  ${state.demo ? "" : `<div class="section"><h3>Cet appareil</h3><button class="btn danger" data-act="logout">Oublier le code</button></div>`}`;
+}
+
+/* ---------- Fiche film et formulaires ---------- */
+
+function openModal(html) {
+  $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
+  document.body.style.overflow = "hidden";
+}
+function closeModal() { $("#modal").innerHTML = ""; document.body.style.overflow = ""; }
+const byTitle = t => state.films.find(f => f.titre === t);
+
+function openDetail(t) {
+  const f = byTitle(t);
+  if (!f) return;
+  const logs = f.logs.map(l => `<div class="kv">${esc(fmtDate(l.date))}${l.porte ? " · " + esc(l.porte) : ""} · ${PEOPLE.map(p => typeof l[p[0]] === "number" ? esc(p[1]) + " " + l[p[0]] : "").filter(Boolean).join(", ") || "sans note"}${l.scene ? "<br><i>" + esc(l.scene) + "</i>" : ""}</div>`).join("");
+  const aboHtml = f.abo.length ? f.abo.map(n => `<span class="b ${f.mine.some(m => SUBS.find(s => s[0] === m)[1].test(n)) ? "sub" : ""}">${esc(n)}</span>`).join(" ") : '<span class="muted">Aucune plateforme d\'abonnement</span>';
+  const acts = [];
+  if (f.statut !== "Vu en famille") acts.push(`<button class="btn primary" data-act="logfor" data-t="${esc(f.titre)}">On le regarde</button>`);
+  if (f.src === "ideas" || f.src === "wish") { if (f.src === "ideas") acts.push(`<button class="btn" data-act="promote" data-t="${esc(f.titre)}">Ajouter à la Watchlist</button><button class="btn danger" data-act="reject" data-t="${esc(f.titre)}">Écarter</button>`); }
+  if (f.src === "watch") {
+    if (f.statut === "Vu en famille") acts.push(`<button class="btn" data-act="status" data-s="À revoir" data-t="${esc(f.titre)}">À revoir</button><button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
+    else if (f.statut === "À revoir") acts.push(`<button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
+  }
+  acts.push(`<button class="btn small" data-act="fixposter" data-t="${esc(f.titre)}">Mauvaise affiche ?</button>`);
+  openModal(`<div class="detail">
+    ${poster(f)}
+    <div>
+      <h2>${esc(f.titre)}</h2>
+      <div class="sub">${esc(metaLine(f))}${f.horizon ? " · " + esc(f.horizon) : ""} · ${esc(f.statut)}${f.noteFamille != null ? " · note famille " + fmtNote(f.noteFamille) + "/5" : ""}</div>
+      ${f.synopsis ? `<p>${esc(f.synopsis)}</p>` : ""}
+      ${f.pourquoi ? `<div class="kv"><b>Pourquoi ce film</b>${esc(f.pourquoi)}</div>` : ""}
+      ${f.remarques ? `<div class="kv"><b>Remarques</b>${esc(f.remarques)}</div>` : ""}
+      <div class="kv"><b>En streaming (abonnement)</b>${aboHtml}</div>
+      ${f.loc.length ? `<div class="kv"><b>En location ou achat</b>${esc(f.loc.join(", "))}</div>` : ""}
+      ${logs ? `<div class="kv"><b>Nos séances</b></div>${logs}` : ""}
+      <div class="acts">${acts.join("")}</div>
+    </div></div>`);
+}
+
+const rate = { martin: 0, marion: 0, nina: 0, samuel: 0 };
+function openLog(t) {
+  const f = byTitle(t);
+  if (!f) return;
+  PEOPLE.forEach(p => { rate[p[0]] = 0; });
+  const today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  openModal(`<h2 style="padding-right:40px">${esc(f.titre)}</h2><div class="muted" style="margin-top:4px">Une fois le film vu, note-le pour garder un souvenir.</div>
+    <div class="form" data-title="${esc(f.titre)}">
+      <label>Date <input type="date" id="lgDate" value="${today.toISOString().slice(0, 10)}"></label>
+      <label>Porte d'entrée <select id="lgPorte">${PORTES.map(p => `<option>${esc(p)}</option>`).join("")}</select></label>
+      ${PEOPLE.map(p => `<div class="who"><span>${p[1]}</span><div class="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="star" data-act="star" data-who="${p[0]}" data-n="${n}" aria-label="${p[1]} : ${n} sur 5">★</button>`).join("")}</div></div>`).join("")}
+      <label>Scène ou réplique préférée <input type="text" id="lgScene" style="width:100%"></label>
+      <label>Remarques <textarea id="lgRem" rows="2"></textarea></label>
+      <div class="acts"><button class="btn primary" data-act="savelog">Enregistrer</button><button class="btn" data-act="close">Annuler</button></div>
+    </div>`);
+}
+
+async function openFix(t) {
+  openModal(`<h2 style="padding-right:40px">Bonne affiche pour « ${esc(t)} »</h2>
+    <div class="search" style="margin-top:14px"><input type="search" id="fq" value="${esc(t)}"><button class="btn primary" data-act="fixsearch" data-t="${esc(t)}">Chercher</button></div>
+    <div id="fixres" class="muted">Lance la recherche, puis choisis le bon film.</div>`);
+}
+
+/* ---------- Actions ---------- */
+
+async function run(fn, okMsg) {
+  try { await fn(); if (okMsg) toast(okMsg); }
+  catch (e) { toast(e.message || String(e), true); }
+}
+async function refreshAll() { await loadData(); render(); }
+
+async function act(name, el) {
+  const d = el.dataset;
+  switch (name) {
+    case "nav": state.view = d.v; render(); window.scrollTo(0, 0); break;
+    case "open": openDetail(d.t); break;
+    case "close": closeModal(); break;
+    case "overlay": if (el === event.target) closeModal(); break;
+    case "cstat": state.cat.statut = d.v; render(); break;
+    case "pick": doPick(); break;
+    case "logfor": openLog(d.t); break;
+    case "star": {
+      const w = d.who, n = Number(d.n);
+      rate[w] = rate[w] === n ? 0 : n;
+      el.parentElement.querySelectorAll(".star").forEach((b, i) => b.classList.toggle("on", i < rate[w]));
+      break;
+    }
+    case "savelog": {
+      const t = el.closest(".form").dataset.title;
+      await run(async () => {
+        await api("logViewing", { titre: t, date: $("#lgDate").value, porte: $("#lgPorte").value, notes: Object.assign({}, rate), scene: $("#lgScene").value, remarques: $("#lgRem").value });
+        closeModal(); await refreshAll();
+      }, "Séance enregistrée");
+      break;
+    }
+    case "status": await run(async () => { await api("setStatus", { titre: d.t, statut: d.s }); closeModal(); await refreshAll(); }, "Statut mis à jour"); break;
+    case "promote": await run(async () => { await api("promoteIdea", { titre: d.t }); closeModal(); await refreshAll(); }, "Ajouté à la Watchlist"); break;
+    case "reject": await run(async () => { await api("setIdeaVerdict", { titre: d.t, verdict: "Écarté" }); closeModal(); await refreshAll(); }, "Idée écartée"); break;
+    case "fixposter": openFix(d.t); break;
+    case "fixsearch": {
+      const q = $("#fq").value;
+      await run(async () => {
+        const res = await api("searchTmdb", { q });
+        $("#fixres").innerHTML = res.length ? res.map((r, i) => `<div class="res">${r.affiche ? `<div class="poster"><img src="${esc(r.affiche)}" alt=""></div>` : `<div class="poster ph" style="--h:${hue(r.titre)}"><span>${esc(r.titre)}</span></div>`}
+          <div><b>${esc(r.titre)}</b> <span class="muted">${esc(r.annee)}</span><div class="syn">${esc(r.synopsis)}</div>
+          <button class="btn small primary" data-act="fixpick" data-t="${esc(d.t)}" data-id="${r.id}">C'est celui-là</button></div></div>`).join("") : "Aucun résultat.";
+      });
+      break;
+    }
+    case "fixpick": await run(async () => { await api("setCatalogue", { titre: d.t, tmdbId: Number(d.id) }); closeModal(); await refreshAll(); }, "Affiche corrigée"); break;
+    case "tsearch": {
+      const q = $("#tq").value;
+      await run(async () => { state.results = await api("searchTmdb", { q }); $("#results").innerHTML = resultsHtml(); if (!state.results.length) toast("Aucun résultat"); });
+      break;
+    }
+    case "addwatch": {
+      const r = state.results[Number(d.i)];
+      await run(async () => { await api("addFilm", { titre: r.titre, horizon: "Maintenant", statut: "À voir", tmdbId: r.id }); await refreshAll(); }, "« " + r.titre + " » ajouté à la Watchlist");
+      break;
+    }
+    case "addwish": {
+      const r = state.results[Number(d.i)], par = $("#par" + d.i).value;
+      await run(async () => { await api("addWish", { titre: r.titre, par, tmdbId: r.id }); await refreshAll(); }, "Envie de " + par + " ajoutée");
+      break;
+    }
+    case "refresh": await refreshCatalogue(); break;
+    case "logout": store.del("pin"); location.reload(); break;
+  }
+}
+
+async function refreshCatalogue() {
+  state.busy = true; render();
+  try {
+    let last = Infinity, total = 0;
+    for (let i = 0; i < 30; i++) {
+      const r = await api("refreshCatalogue", { max: 25, force: true });
+      total += r.traites;
+      if (!r.restants || r.restants >= last || !r.traites) break;
+      last = r.restants;
+      toast("Mise à jour… encore " + r.restants);
+    }
+    await loadData();
+    toast("Affiches et plateformes à jour (" + total + " films traités)");
+  } catch (e) { toast(e.message || String(e), true); }
+  state.busy = false; render();
+}
+
+function doPick() {
+  const s = state.soir;
+  if (s.rolling) return;
+  const p = pool();
+  if (!p.length) { s.pick = null; render(); return; }
+  const finalIdx = Math.floor(Math.random() * p.length);
+  const final = p[finalIdx];
+  if (p.length === 1) { s.pick = final.titre; render(); return; }
+  s.rolling = true; render();
+  let step = 0; const steps = 14;
+  (function tick() {
+    const f = step < steps ? p[Math.floor(Math.random() * p.length)] : final;
+    const h = $("#hero");
+    if (h) h.innerHTML = heroHtml(f, step < steps);
+    step++;
+    if (step <= steps) setTimeout(tick, 70 + step * 14);
+    else { s.rolling = false; s.pick = final.titre; render(); }
+  })();
+}
+
+/* ---------- Événements ---------- */
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-act]");
+  if (!t) return;
+  if (t.dataset.act === "overlay" && e.target !== t) return;
+  window.event = e;
+  act(t.dataset.act, t);
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.f) {
+    const k = t.dataset.f;
+    state.soir[k] = t.type === "checkbox" ? t.checked : (k === "maxMin" ? Number(t.value) : t.value);
+    state.soir.pick = null; render();
+  } else if (t.dataset.c) {
+    state.cat[t.dataset.c] = t.value; fillGrid();
+  } else if (t.dataset.sub) {
+    const set = new Set(state.subs);
+    t.checked ? set.add(t.dataset.sub) : set.delete(t.dataset.sub);
+    state.subs = Array.from(set); store.set("subs", state.subs);
+    buildFilms(); toast("Abonnements enregistrés");
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") { state.cat.q = e.target.value; fillGrid(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.id === "tq") act("tsearch", { dataset: {} });
+  if (e.target.id === "fq") { const b = $("[data-act=fixsearch]"); if (b) act("fixsearch", b); }
+});
+
+/* ---------- Connexion ---------- */
+
+function loginScreen(msg) {
+  $("#app").innerHTML = `<div class="login"><h2>Ciné en famille</h2><div class="muted" style="margin-top:8px">Entre le code de la famille</div>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" aria-label="Code de la famille">
+    <button class="btn primary big" id="go">Entrer</button><div class="muted" style="margin-top:14px;color:var(--warn)">${esc(msg || "")}</div></div>`;
+  const go = async () => {
+    state.pin = $("#pin").value.trim();
+    try { await loadData(); store.set("pin", state.pin); state.view = "soiree"; render(); }
+    catch (e) { loginScreen(e.message === "Code incorrect" ? "Code incorrect" : "Connexion impossible : " + e.message); }
+  };
+  $("#go").onclick = go;
+  $("#pin").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  $("#pin").focus();
+}
+
+async function start() {
+  const demoParam = new URLSearchParams(location.search).has("demo");
+  if (!C.SCRIPT_URL || demoParam) {
+    state.demo = true;
+    $("#banner").innerHTML = `<div class="banner">Mode démonstration : les données sont fictives et rien n'est enregistré dans le Sheet.</div>`;
+    await loadData(); render(); return;
+  }
+  if (!state.pin) return loginScreen();
+  try { await loadData(); render(); }
+  catch (e) { if (e.message === "Code incorrect") { store.del("pin"); loginScreen("Code incorrect"); } else { $("#app").innerHTML = `<div class="empty">Impossible de joindre le Sheet : ${esc(e.message)}<br><br><button class="btn" onclick="location.reload()">Réessayer</button></div>`; } }
+}
+
+/* ---------- Données de démonstration ---------- */
+
+const DEMO = {
+  watch: [
+    ["Attention au départ !", "Comédie", "~1h33", "Maintenant", "Vu en famille", "Les enfants ont adoré."],
+    ["Les Goonies", "Aventure", "~1h55", "Maintenant", "À voir", "Une bande de gamins à la chasse au trésor."],
+    ["Hugo Cabret", "Aventure", "~2h05", "Maintenant", "À voir", "Hommage aux débuts du cinéma."],
+    ["Un jour sans fin", "Comédie", "~1h40", "Bientôt", "À voir", ""],
+    ["The Mask", "Comédie", "~1h40", "Bientôt", "À voir", ""],
+    ["Mon voisin Totoro", "Animation", "~1h25", "Maintenant", "À voir", "Premier Ghibli de la famille."],
+    ["Intouchables", "Comédie", "~1h52", "Maintenant", "Vu en famille", ""],
+    ["Vice-versa", "Animation", "~1h35", "Maintenant", "Vu en famille", ""]
+  ].map(r => ({ titre: r[0], genre: r[1], duree: r[2], horizon: r[3], statut: r[4], ou: "", derniere: "", note: "", remarques: r[5] })),
+  ideas: [
+    ["Super 8", "Science-fiction", "~1h52", "Bientôt", "Une bande d'ados qui tournent un film.", "À examiner"],
+    ["Les Vacances de Ducobu", "Comédie", "~1h34", "Maintenant", "Une classe en vacances.", "Écarté"],
+    ["Les Gendarmes", "Comédie", "~1h35", "Maintenant", "Comédie française récente.", "À examiner"]
+  ].map(r => ({ titre: r[0], genre: r[1], duree: r[2], horizon: r[3], fil: "", pourquoi: r[4], verdict: r[5], remarques: "" })),
+  wish: [{ titre: "Exemple : titre du film", par: "Nina", pourquoi: "", verdict: "", remarques: "" },
+    { titre: "Le Roi lion", par: "Samuel", pourquoi: "Il adore les lions.", verdict: "", remarques: "" }],
+  log: [{ date: "2026-12-19", film: "Attention au départ !", porte: "Découverte", martin: 4, marion: 4, nina: 5, samuel: 5, moyenne: 4.5, scene: "", remarques: "" }],
+  cat: [
+    ["Attention au départ !", 1, "2021", "", "Six enfants partent en colo, mais leurs accompagnateurs ratent le train.", 93, "Netflix", "Canal VOD"],
+    ["Les Goonies", 2, "1985", "", "Une bande de gamins part à la recherche d'un trésor de pirate.", 114, "Prime Video | Max", ""],
+    ["Hugo Cabret", 3, "2011", "", "Un orphelin vit dans une gare de Paris et cache un secret.", 126, "Disney Plus", ""],
+    ["Un jour sans fin", 4, "1993", "", "Un présentateur météo revit la même journée.", 101, "Canal+", ""],
+    ["The Mask", 5, "1994", "", "Un masque transforme un employé timide.", 101, "", "Apple TV"],
+    ["Mon voisin Totoro", 6, "1988", "", "Deux sœurs découvrent un esprit de la forêt.", 86, "Netflix", ""],
+    ["Les Gendarmes", 7, "2026", "", "Comédie familiale récente.", 95, "Paramount Plus", ""]
+  ].map(r => ({ titre: r[0], tmdb: r[1], annee: r[2], affiche: r[3], synopsis: r[4], duree: r[5], abo: r[6], loc: r[7], maj: "2026-12-19" }))
+};
+async function demoApi(action, b) {
+  const d = state.demo_data = state.demo_data || JSON.parse(JSON.stringify(DEMO));
+  const w = t => d.watch.find(x => x.titre === t);
+  switch (action) {
+    case "list": return JSON.parse(JSON.stringify(d));
+    case "setStatus": w(b.titre).statut = b.statut; return {};
+    case "setIdeaVerdict": d.ideas.find(x => x.titre === b.titre).verdict = b.verdict; return {};
+    case "promoteIdea": { const i = d.ideas.find(x => x.titre === b.titre); i.verdict = "Ajouté à la Watchlist"; d.watch.push({ titre: i.titre, genre: i.genre, duree: i.duree, horizon: i.horizon, statut: "À voir", ou: "", derniere: "", note: "", remarques: i.remarques }); return {}; }
+    case "addFilm": d.watch.push({ titre: b.titre, genre: "", duree: "", horizon: b.horizon, statut: "À voir", ou: "", derniere: "", note: "", remarques: "" }); return {};
+    case "addWish": d.wish.push({ titre: b.titre, par: b.par, pourquoi: "", verdict: "", remarques: "" }); return {};
+    case "logViewing": {
+      if (!w(b.titre)) { const i = d.ideas.find(x => x.titre === b.titre); if (i) { i.verdict = "Ajouté à la Watchlist"; d.watch.push({ titre: i.titre, genre: i.genre, duree: i.duree, horizon: i.horizon, statut: "À voir", ou: "", derniere: "", note: "", remarques: "" }); } }
+      const n = b.notes || {}, vals = ["martin", "marion", "nina", "samuel"].map(k => n[k]).filter(Boolean);
+      d.log.push({ date: b.date, film: b.titre, porte: b.porte, martin: n.martin || "", marion: n.marion || "", nina: n.nina || "", samuel: n.samuel || "", moyenne: vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length * 10) / 10 : "", scene: b.scene, remarques: b.remarques });
+      w(b.titre).statut = "Vu en famille"; return {};
+    }
+    case "searchTmdb": return [{ id: 101, titre: b.q + " (démo)", annee: "2020", affiche: "", synopsis: "Résultat fictif en mode démonstration." }];
+    case "setCatalogue": return {};
+    case "refreshCatalogue": return { traites: 0, restants: 0, introuvables: [] };
+  }
+  throw new Error("Action inconnue : " + action);
+}
+
+start();
+</script>
+</body>
+</html>
