@@ -24,6 +24,12 @@ const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Duré
 const IMG = 'https://image.tmdb.org/t/p/w342';
 const CACHE_DAYS = 7;
 let catHeadersChecked_ = false;
+let sheetLocale_ = null;
+
+function sep_() {
+  if (sheetLocale_ === null) sheetLocale_ = SpreadsheetApp.openById(SHEET_ID).getSpreadsheetLocale() || '';
+  return String(sheetLocale_).indexOf('en') === 0 ? ',' : ';';
+}
 
 /* ---------- Points d'entrée web ---------- */
 
@@ -178,8 +184,9 @@ function addFilmRow_(o) {
     src.copyTo(dst, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
   }
   sh.getRange(r, 1, 1, 6).setValues([[o.titre, o.genre || '', o.duree || '', o.horizon || 'Maintenant', o.statut || 'À voir', '']]);
-  sh.getRange(r, 7).setFormula('=IF(COUNTIF(Carnet!$B$2:$B,A' + r + ')=0,"",MAXIFS(Carnet!$A$2:$A,Carnet!$B$2:$B,A' + r + '))');
-  sh.getRange(r, 8).setFormula('=IFERROR(AVERAGEIF(Carnet!$B$2:$B,A' + r + ',Carnet!$H$2:$H),"")');
+  const s = sep_();
+  sh.getRange(r, 7).setFormula('=IF(COUNTIF(Carnet!$B$2:$B' + s + 'A' + r + ')=0' + s + '""' + s + 'MAXIFS(Carnet!$A$2:$A' + s + 'Carnet!$B$2:$B' + s + 'A' + r + '))');
+  sh.getRange(r, 8).setFormula('=IFERROR(AVERAGEIF(Carnet!$B$2:$B' + s + 'A' + r + s + 'Carnet!$H$2:$H)' + s + '"")');
   sh.getRange(r, 9).setValue(o.remarques || '');
   return r;
 }
@@ -227,26 +234,51 @@ function noteVal_(v) {
 
 function logViewing_(b) {
   if (!b.titre) throw new Error('Titre manquant');
+  const sh = sheet_('log');
+  const last = Math.max(sh.getLastRow(), 2);
+  const n = b.notes || {};
+  const date = b.date ? Utilities.parseDate(b.date, TZ, 'yyyy-MM-dd') : new Date();
+  const dateStr = Utilities.formatDate(date, TZ, 'yyyy-MM-dd');
+  const notes = [noteVal_(n.martin), noteVal_(n.marion), noteVal_(n.nina), noteVal_(n.samuel)];
+  const noteSame = function (a, c) {
+    const empty = function (v) { return v === '' || v === null || v === undefined || Number(v) === 0; };
+    return empty(a) && empty(c) ? true : Number(a) === Number(c);
+  };
+  if (last >= 2) {
+    const vals = sh.getRange(2, 1, last - 1, 10).getValues();
+    const filled = [];
+    for (let i = 0; i < vals.length; i++) {
+      if (String(vals[i][1]).trim() !== '') filled.push({ row: i + 2, v: vals[i] });
+    }
+    const recent = filled.slice(-10);
+    for (let i = recent.length - 1; i >= 0; i--) {
+      const v = recent[i].v;
+      const rowDate = v[0] instanceof Date ? Utilities.formatDate(v[0], TZ, 'yyyy-MM-dd') : String(v[0] || '');
+      if (String(v[1]).trim() === String(b.titre).trim()
+          && rowDate === dateStr
+          && noteSame(v[3], notes[0]) && noteSame(v[4], notes[1]) && noteSame(v[5], notes[2]) && noteSame(v[6], notes[3])
+          && String(v[2] || '') === String(b.porte || '')
+          && String(v[8] || '') === String(b.scene || '')) {
+        return { titre: b.titre, ligne: recent[i].row, doublon: true };
+      }
+    }
+  }
   // le film doit exister dans la Watchlist (menu déroulant du Carnet)
   if (findRow_('watch', b.titre).row < 0) {
     if (findRow_('ideas', b.titre).row > 0) promoteIdea_(b.titre);
     else addFilmRow_({ titre: b.titre, genre: b.genre, duree: b.duree, horizon: b.horizon || 'Maintenant', statut: 'À voir' });
   }
-  const sh = sheet_('log');
-  const last = Math.max(sh.getLastRow(), 2);
   // première ligne dont la colonne Film est vide, à partir de la ligne 3
   let r = 3;
   const films = last >= 3 ? sh.getRange(3, 2, last - 2, 1).getValues() : [];
   while (r - 3 < films.length && String(films[r - 3][0]).trim() !== '') r++;
-  const n = b.notes || {};
-  const date = b.date ? Utilities.parseDate(b.date, TZ, 'yyyy-MM-dd') : new Date();
   sh.getRange(r, 1, 1, 7).setValues([[
-    date, b.titre, b.porte || '', noteVal_(n.martin), noteVal_(n.marion), noteVal_(n.nina), noteVal_(n.samuel)
+    date, b.titre, b.porte || '', notes[0], notes[1], notes[2], notes[3]
   ]]);
   sh.getRange(r, 9, 1, 2).setValues([[b.scene || '', b.remarques || '']]);
   const h = sh.getRange(r, 8);
   if (!h.getFormula()) {
-    h.setFormula('=IF(COUNT(D' + r + ':G' + r + ')=0,"",ROUND(AVERAGE(D' + r + ':G' + r + '),1))');
+    h.setFormula('=IF(COUNT(D' + r + ':G' + r + ')=0' + sep_() + '""' + sep_() + 'ROUND(AVERAGE(D' + r + ':G' + r + ')' + sep_() + '1))');
   }
   setStatus_(b.titre, 'Vu en famille');
   return { titre: b.titre, ligne: r };
