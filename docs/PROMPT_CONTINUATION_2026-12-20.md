@@ -1,0 +1,15 @@
+# Prompt de continuation : Ciné en famille
+
+Colle ce texte pour reprendre dans une nouvelle conversation.
+
+---
+
+On reprend le projet « Ciné en famille » avec la méthode JARVIS (skill methode-jarvis, tutoiement, une étape à la fois, Cursor écrit le code, je lance Git moi-même).
+
+Machine : Mac maison (utilisateur martinpavloff), dépôt `~/Documents/GitHub/cine-famille` (GitHub `RealCoolclint/cine-famille`, branche main). Début de session : donne-moi `git pull`, puis lis dans le dépôt `docs/` : le récap du 2026-12-20, le plan directeur v1 et le carnet de pièges v1. La charte design est dans le projet Claude : `claude/charte-design-cine-famille.md`.
+
+Où on en est : appli en ligne, version 2026-12-20 d, branchée au Google Sheet « Ciné en famille » (id `1nyJbsNjWBXPBNG8FxWaaXXp71cxNkVlMwsWZrFhp950`) via Apps Script, avec affiches et plateformes TMDB, bandes-annonces VO, voile d'attente sur les écritures et bouton « Dans la watchlist ». Rappel : l'Apps Script n'est pas synchronisé avec GitHub (voir le piège 1).
+
+Prochaine étape : (1) je teste l'appli en vrai avec la famille et te dis ce qui gêne ; (2) puis la refonte visuelle selon la charte (image de fond et logo depuis TMDB, rangées par plateforme). Ne commence pas avant de m'avoir demandé laquelle des deux.
+
+Rappels : ne me demande jamais le code PIN ni la clé TMDB ; donne-moi les URL en liens cliquables ; demande-moi mon accord avant toute suppression dans le Sheet.
