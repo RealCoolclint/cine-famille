@@ -120,6 +120,13 @@
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #101216;
     padding: 12px 20px; border-radius: 999px; font-weight: 600; z-index: 80; max-width: 90vw; }
   .toast.err { background: var(--warn); color: #fff; }
+  .wait { position: fixed; inset: 0; z-index: 90; background: rgba(15,17,21,.78); display: flex; align-items: center; justify-content: center; }
+  .wait-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 26px;
+    display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--text); }
+  .wheel { width: 28px; height: 28px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .wheel { animation: none; } }
   .login { max-width: 360px; margin: 12vh auto; text-align: center; }
   .login input { width: 100%; text-align: center; font-size: 22px; letter-spacing: 6px; margin: 16px 0; }
   .spinner { color: var(--muted); padding: 60px 0; text-align: center; }
@@ -134,9 +141,10 @@
   </div>
 </header>
 <main id="app"><div class="spinner">Chargement…</div></main>
-<footer>Ce produit utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB. Les informations de disponibilité en streaming sont fournies par JustWatch.</footer>
+<footer>Ce produit utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB. Les informations de disponibilité en streaming sont fournies par JustWatch. <span class="muted" id="ver"></span></footer>
 <div id="modal"></div>
 <div id="toast"></div>
+<div id="wait"></div>
 <noscript>Cette page a besoin de JavaScript.</noscript>
 
 <script src="config.js"></script>
@@ -146,6 +154,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
+const APP_VERSION = "2026-12-20 c";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -279,11 +288,19 @@ function card(f) {
     <div class="t">${esc(f.titre)}</div><div class="m">${esc(metaLine(f))}</div></button>`;
 }
 
-function toast(msg, err, sticky) {
+function toast(msg, err) {
   const el = $("#toast");
   el.innerHTML = `<div class="toast${err ? " err" : ""}">${esc(msg)}</div>`;
   clearTimeout(toast.t);
-  if (!sticky) toast.t = setTimeout(() => { el.innerHTML = ""; }, err ? 6000 : 2800);
+  toast.t = setTimeout(() => { el.innerHTML = ""; }, err ? 6000 : 2800);
+}
+function showWait() {
+  $("#wait").innerHTML = `<div class="wait" role="alertdialog" aria-live="assertive" aria-modal="true"><div class="wait-card"><div class="wheel" aria-hidden="true"></div><div>Enregistrement en cours…</div></div></div>`;
+}
+function hideWait() { $("#wait").innerHTML = ""; }
+function showVersion() {
+  const el = $("#ver");
+  if (el) el.textContent = "Version " + APP_VERSION;
 }
 
 /* ---------- Vues ---------- */
@@ -511,16 +528,20 @@ async function run(fn, okMsg) {
     btn.disabled = true;
     if (old != null) btn.textContent = "Patientez…";
   }
-  toast("Enregistrement en cours…", false, true);
-  try { await fn(); toast(okMsg); }
-  catch (e) { toast(e.message || String(e), true); }
+  showWait();
+  let err = null;
+  try { await fn(); }
+  catch (e) { err = e; }
   finally {
+    hideWait();
     state.writing = false;
     if (btn && document.contains(btn)) {
       btn.disabled = false;
       if (old != null) btn.textContent = old;
     }
   }
+  if (err) toast(err.message || String(err), true);
+  else toast(okMsg);
 }
 async function refreshAll() { await loadData(); render(); }
 
@@ -649,7 +670,7 @@ document.addEventListener("click", e => {
   window.event = e;
   act(t.dataset.act, t);
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) closeModal(); });
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.f) {
@@ -691,6 +712,7 @@ function loginScreen(msg) {
 }
 
 async function start() {
+  showVersion();
   const demoParam = new URLSearchParams(location.search).has("demo");
   if (!C.SCRIPT_URL || demoParam) {
     state.demo = true;
