@@ -18,11 +18,12 @@ const FIELDS = {
   ideas: ['titre', 'genre', 'duree', 'horizon', 'fil', 'pourquoi', 'verdict', 'remarques'],
   wish: ['titre', 'par', 'pourquoi', 'verdict', 'remarques'],
   log: ['date', 'film', 'porte', 'martin', 'marion', 'nina', 'samuel', 'moyenne', 'scene', 'remarques'],
-  cat: ['titre', 'tmdb', 'annee', 'affiche', 'synopsis', 'duree', 'abo', 'loc', 'maj', 'trailer']
+  cat: ['titre', 'tmdb', 'annee', 'affiche', 'synopsis', 'duree', 'abo', 'loc', 'maj', 'trailer', 'trailerLang']
 };
-const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Durée (min)', 'Abonnement', 'Location ou achat', 'Mis à jour', 'Bande-annonce'];
+const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Durée (min)', 'Abonnement', 'Location ou achat', 'Mis à jour', 'Bande-annonce', 'Langue bande-annonce'];
 const IMG = 'https://image.tmdb.org/t/p/w342';
 const CACHE_DAYS = 7;
+let catHeadersChecked_ = false;
 
 /* ---------- Points d'entrée web ---------- */
 
@@ -95,7 +96,11 @@ function sheet_(key) {
     sh.setFrozenRows(1);
   }
   if (!sh) throw new Error('Onglet introuvable : ' + TABS[key]);
-  if (key === 'cat' && sh.getRange(1, 10).getValue() === '') sh.getRange(1, 10).setValue('Bande-annonce');
+  if (key === 'cat' && !catHeadersChecked_) {
+    if (sh.getRange(1, 10).getValue() === '') sh.getRange(1, 10).setValue('Bande-annonce');
+    if (sh.getRange(1, 11).getValue() === '') sh.getRange(1, 11).setValue('Langue bande-annonce');
+    catHeadersChecked_ = true;
+  }
   return sh;
 }
 
@@ -297,20 +302,35 @@ function fetchMovie_(titre, tmdbId) {
   }
   const d = tmdb_('/movie/' + id, { append_to_response: 'watch/providers,videos', include_video_language: 'fr,en' });
   const fr = ((d['watch/providers'] || {}).results || {}).FR || {};
-  const vids = ((d.videos || {}).results || []).filter(function (v) {
+  const orig = d.original_language;
+  let results = ((d.videos || {}).results || []).slice();
+  if (orig && orig !== 'fr' && orig !== 'en') {
+    let hasLang = false;
+    for (let i = 0; i < results.length; i++) {
+      if (results[i] && results[i].iso_639_1 === orig) { hasLang = true; break; }
+    }
+    if (!hasLang) {
+      try {
+        const extra = tmdb_('/movie/' + id + '/videos', { include_video_language: orig });
+        results = results.concat(extra.results || []);
+      } catch (e) { /* langue originale indisponible : on garde fr/en */ }
+    }
+  }
+  const vids = results.filter(function (v) {
     return v.site === 'YouTube' && v.type === 'Trailer';
   });
-  let trailer = '-';
-  const ranks = [
-    function (v) { return v.iso_639_1 === 'fr' && v.official; },
-    function (v) { return v.iso_639_1 === 'fr'; },
-    function (v) { return v.iso_639_1 === 'en' && v.official; },
-    function (v) { return v.iso_639_1 === 'en'; }
-  ];
-  for (let r = 0; r < ranks.length && trailer === '-'; r++) {
+  const langs = orig === 'fr' ? ['fr', 'en'] : [orig, 'en', 'fr'];
+  let chosen = null;
+  for (let L = 0; L < langs.length && !chosen; L++) {
+    const lang = langs[L];
+    if (!lang) continue;
+    let fallback = null;
     for (let i = 0; i < vids.length; i++) {
-      if (ranks[r](vids[i]) && vids[i].key) { trailer = vids[i].key; break; }
+      if (vids[i].iso_639_1 !== lang || !vids[i].key) continue;
+      if (vids[i].official) { chosen = vids[i]; break; }
+      if (!fallback) fallback = vids[i];
     }
+    if (!chosen && fallback) chosen = fallback;
   }
   return {
     titre: titre,
@@ -322,7 +342,8 @@ function fetchMovie_(titre, tmdbId) {
     abo: names_((fr.flatrate || []).concat(fr.free || [], fr.ads || [])).join(' | '),
     loc: names_((fr.rent || []).concat(fr.buy || [])).join(' | '),
     maj: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
-    trailer: trailer
+    trailer: chosen ? chosen.key : '-',
+    trailerLang: chosen ? (chosen.iso_639_1 || '-') : '-'
   };
 }
 
@@ -339,7 +360,7 @@ function upsertCatalogue_(titre, tmdbId) {
 
 function stubCatalogue_(titre) {
   const sh = sheet_('cat');
-  const row = [titre, '', '', '', '', '', '', '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), '-'];
+  const row = [titre, '', '', '', '', '', '', '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), '-', '-'];
   const f = findRow_('cat', titre);
   if (f.row > 0) sh.getRange(f.row, 1, 1, row.length).setValues([row]);
   else sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
@@ -372,8 +393,9 @@ function refreshCatalogue_(max, force) {
     const row = known[t];
     if (!row) return true;
     if (String(row.maj) < limitStr) return true;
-    // trailer vide ou absent : retraiter même si déjà mis à jour aujourd'hui ; '-' = déjà cherché, rien trouvé
-    return row.trailer === '' || row.trailer === null || row.trailer === undefined;
+    // trailer ou trailerLang vide, null ou absent : retraiter même si déjà mis à jour aujourd'hui ; '-' = déjà cherché
+    const empty = function (v) { return v === '' || v === null || v === undefined; };
+    return empty(row.trailer) || empty(row.trailerLang);
   });
   let done = 0;
   const failed = [];
