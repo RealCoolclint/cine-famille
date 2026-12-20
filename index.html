@@ -221,7 +221,8 @@ function buildFilms() {
       titre, genre: "", duree: "", horizon: "", statut: "À voir", remarques: "", pourquoi: "",
       cat: c, poster: c ? c.affiche : "", synopsis: c ? c.synopsis : "", annee: c ? c.annee : "",
       runtime: mins(o.duree) || (c ? Number(c.duree) || 0 : 0), abo, loc, mine, logs: lg,
-      trailer: c && typeof c.trailer === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(c.trailer) ? c.trailer : ""
+      trailer: c && typeof c.trailer === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(c.trailer) ? c.trailer : "",
+      trailerLang: c && typeof c.trailerLang === "string" && /^[a-z]{2,3}$/.test(c.trailerLang) ? c.trailerLang : ""
     }, o);
     f.noteFamille = avg(lg.map(l => typeof l.moyenne === "number" ? l.moyenne : null));
     f.derniere = lg.length ? lg[0].date : "";
@@ -514,7 +515,16 @@ async function act(name, el) {
       if (box.innerHTML) { box.innerHTML = ""; break; }
       if (!f.trailer) break;
       const cle = f.trailer;
-      box.innerHTML = `<div class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${cle}?rel=0&modestbranding=1&playsinline=1&autoplay=1" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="muted" href="https://www.youtube.com/watch?v=${cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a>`;
+      const vo = f.trailerLang && f.trailerLang !== "fr";
+      const src = "https://www.youtube-nocookie.com/embed/" + cle + "?rel=0&modestbranding=1&playsinline=1&autoplay=1" + (vo ? "&cc_load_policy=1&cc_lang_pref=fr&hl=fr" : "");
+      let label = "";
+      if (f.trailerLang === "fr") label = "Version française";
+      else if (vo) {
+        let langue = f.trailerLang.toUpperCase();
+        try { langue = new Intl.DisplayNames(["fr"], { type: "language" }).of(f.trailerLang) || langue; } catch (e) { /* code déjà en majuscules */ }
+        label = "Version originale (" + langue + "), sous-titres français si YouTube les propose";
+      }
+      box.innerHTML = `<div class="trailer"><iframe src="${src}" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${label ? `<span class="muted">${esc(label)}</span> · ` : ""}<a class="muted" href="https://www.youtube.com/watch?v=${cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a>`;
       break;
     }
     case "close": closeModal(); break;
