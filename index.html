@@ -166,7 +166,7 @@ const state = {
   view: "soiree",
   soir: { onlyAvail: true, maxMin: 0, horizon: "Maintenant", genre: "", pick: null, rolling: false },
   cat: { q: "", statut: "À voir", plat: "", horizon: "" },
-  results: [], busy: false
+  results: [], busy: false, writing: false
 };
 
 /* ---------- Données ---------- */
@@ -279,11 +279,11 @@ function card(f) {
     <div class="t">${esc(f.titre)}</div><div class="m">${esc(metaLine(f))}</div></button>`;
 }
 
-function toast(msg, err) {
+function toast(msg, err, sticky) {
   const el = $("#toast");
   el.innerHTML = `<div class="toast${err ? " err" : ""}">${esc(msg)}</div>`;
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => { el.innerHTML = ""; }, err ? 6000 : 2800);
+  if (!sticky) toast.t = setTimeout(() => { el.innerHTML = ""; }, err ? 6000 : 2800);
 }
 
 /* ---------- Vues ---------- */
@@ -498,12 +498,34 @@ async function openFix(t) {
 /* ---------- Actions ---------- */
 
 async function run(fn, okMsg) {
-  try { await fn(); if (okMsg) toast(okMsg); }
+  if (!okMsg) {
+    try { await fn(); }
+    catch (e) { toast(e.message || String(e), true); }
+    return;
+  }
+  if (state.writing) return;
+  state.writing = true;
+  const btn = act.el;
+  const old = btn && typeof btn.textContent === "string" ? btn.textContent : null;
+  if (btn && "disabled" in btn) {
+    btn.disabled = true;
+    if (old != null) btn.textContent = "Patientez…";
+  }
+  toast("Enregistrement en cours…", false, true);
+  try { await fn(); toast(okMsg); }
   catch (e) { toast(e.message || String(e), true); }
+  finally {
+    state.writing = false;
+    if (btn && document.contains(btn)) {
+      btn.disabled = false;
+      if (old != null) btn.textContent = old;
+    }
+  }
 }
 async function refreshAll() { await loadData(); render(); }
 
 async function act(name, el) {
+  act.el = el;
   const d = el.dataset;
   switch (name) {
     case "nav": state.view = d.v; render(); window.scrollTo(0, 0); break;
