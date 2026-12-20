@@ -100,6 +100,9 @@
   .kv b { display: block; color: var(--muted); font-weight: 600; margin-bottom: 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   @media (max-width: 620px) { .detail { grid-template-columns: 1fr; } .detail .poster { max-width: 200px; } }
+  .trailer { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 8px; }
+  .trailer iframe { width: 100%; height: 100%; border: 0; }
+  #trailer:not(:empty) { margin-bottom: 16px; }
 
   .form { display: grid; gap: 12px; margin-top: 14px; }
   .who { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
@@ -217,7 +220,8 @@ function buildFilms() {
     const f = Object.assign({
       titre, genre: "", duree: "", horizon: "", statut: "À voir", remarques: "", pourquoi: "",
       cat: c, poster: c ? c.affiche : "", synopsis: c ? c.synopsis : "", annee: c ? c.annee : "",
-      runtime: mins(o.duree) || (c ? Number(c.duree) || 0 : 0), abo, loc, mine, logs: lg
+      runtime: mins(o.duree) || (c ? Number(c.duree) || 0 : 0), abo, loc, mine, logs: lg,
+      trailer: c && typeof c.trailer === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(c.trailer) ? c.trailer : ""
     }, o);
     f.noteFamille = avg(lg.map(l => typeof l.moyenne === "number" ? l.moyenne : null));
     f.derniere = lg.length ? lg[0].date : "";
@@ -450,8 +454,9 @@ function openDetail(t) {
     if (f.statut === "Vu en famille") acts.push(`<button class="btn" data-act="status" data-s="À revoir" data-t="${esc(f.titre)}">À revoir</button><button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
     else if (f.statut === "À revoir") acts.push(`<button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
   }
+  if (f.trailer) acts.push(`<button class="btn" data-act="trailer" data-t="${esc(f.titre)}">Bande-annonce</button>`);
   acts.push(`<button class="btn small" data-act="fixposter" data-t="${esc(f.titre)}">Mauvaise affiche ?</button>`);
-  openModal(`<div class="detail">
+  openModal(`<div id="trailer"></div><div class="detail">
     ${poster(f)}
     <div>
       <h2>${esc(f.titre)}</h2>
@@ -502,6 +507,16 @@ async function act(name, el) {
   switch (name) {
     case "nav": state.view = d.v; render(); window.scrollTo(0, 0); break;
     case "open": openDetail(d.t); break;
+    case "trailer": {
+      const f = byTitle(d.t);
+      const box = $("#trailer");
+      if (!f || !box) break;
+      if (box.innerHTML) { box.innerHTML = ""; break; }
+      if (!f.trailer) break;
+      const cle = f.trailer;
+      box.innerHTML = `<div class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${cle}?rel=0&modestbranding=1&playsinline=1&autoplay=1" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><a class="muted" href="https://www.youtube.com/watch?v=${cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a>`;
+      break;
+    }
     case "close": closeModal(); break;
     case "overlay": if (el === event.target) closeModal(); break;
     case "cstat": state.cat.statut = d.v; render(); break;
