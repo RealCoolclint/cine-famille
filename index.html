@@ -39,6 +39,7 @@
   .btn.small { padding: 6px 12px; font-size: 14px; }
   .btn.danger { color: var(--warn); }
   .btn[disabled] { opacity: .5; cursor: default; }
+  .btn .okico { width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; color: var(--ok); }
 
   .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
   .filters label { color: var(--muted); font-size: 14px; display: inline-flex; gap: 6px; align-items: center; }
@@ -154,7 +155,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-20 c";
+const APP_VERSION = "2026-12-20 d";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -425,17 +426,32 @@ function viewAjouter() {
     <div id="results">${resultsHtml()}</div>
   </div>`;
 }
+function normTitle(t) {
+  return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+function watchHit(titre) {
+  const n = normTitle(titre);
+  if (!n || !state.data || !state.data.watch) return null;
+  return state.data.watch.find(w => w.titre && normTitle(w.titre) === n) || null;
+}
+const OKICO = `<svg class="okico" viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.2 8.4l3.1 3.1 6.5-6.8"/></svg>`;
 function resultsHtml() {
   if (!state.results.length) return `<div class="muted">Tape un titre pour voir les affiches et ajouter le film à la liste.</div>`;
-  return state.results.map((r, i) => `<div class="res">
+  return state.results.map((r, i) => {
+    const hit = watchHit(r.titre);
+    const addBtn = hit
+      ? `<button class="btn small" disabled>${OKICO}${hit.statut === "Vu en famille" ? "Déjà vu en famille" : "Dans la watchlist"}</button>`
+      : `<button class="btn small primary" data-act="addwatch" data-i="${i}">Ajouter à la Watchlist</button>`;
+    return `<div class="res">
     ${r.affiche ? `<div class="poster"><img class="p" src="${esc(r.affiche)}" alt="" data-t="${esc(r.titre)}" data-h="${hue(r.titre)}"></div>` : `<div class="poster ph" style="--h:${hue(r.titre)}"><span>${esc(r.titre)}</span></div>`}
     <div><b>${esc(r.titre)}</b> <span class="muted">${esc(r.annee)}</span>
     <div class="syn">${esc(r.synopsis)}</div>
     <div class="acts">
-      <button class="btn small primary" data-act="addwatch" data-i="${i}">Ajouter à la Watchlist</button>
+      ${addBtn}
       <select id="par${i}">${PEOPLE.map(p => `<option>${p[1]}</option>`).join("")}</select>
       <button class="btn small" data-act="addwish" data-i="${i}">C'est son envie</button>
-    </div></div></div>`).join("");
+    </div></div></div>`;
+  }).join("");
 }
 
 function viewReglages() {
@@ -611,7 +627,13 @@ async function act(name, el) {
     }
     case "addwatch": {
       const r = state.results[Number(d.i)];
-      await run(async () => { await api("addFilm", { titre: r.titre, horizon: "Maintenant", statut: "À voir", tmdbId: r.id }); await refreshAll(); }, "« " + r.titre + " » ajouté à la Watchlist");
+      const q = $("#tq") ? $("#tq").value : "";
+      await run(async () => {
+        await api("addFilm", { titre: r.titre, horizon: "Maintenant", statut: "À voir", tmdbId: r.id });
+        await refreshAll();
+        if ($("#tq")) $("#tq").value = q;
+        if ($("#results")) $("#results").innerHTML = resultsHtml();
+      }, "« " + r.titre + " » ajouté à la Watchlist");
       break;
     }
     case "addwish": {
