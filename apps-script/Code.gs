@@ -18,9 +18,9 @@ const FIELDS = {
   ideas: ['titre', 'genre', 'duree', 'horizon', 'fil', 'pourquoi', 'verdict', 'remarques'],
   wish: ['titre', 'par', 'pourquoi', 'verdict', 'remarques'],
   log: ['date', 'film', 'porte', 'martin', 'marion', 'nina', 'samuel', 'moyenne', 'scene', 'remarques'],
-  cat: ['titre', 'tmdb', 'annee', 'affiche', 'synopsis', 'duree', 'abo', 'loc', 'maj']
+  cat: ['titre', 'tmdb', 'annee', 'affiche', 'synopsis', 'duree', 'abo', 'loc', 'maj', 'trailer']
 };
-const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Durée (min)', 'Abonnement', 'Location ou achat', 'Mis à jour'];
+const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Durée (min)', 'Abonnement', 'Location ou achat', 'Mis à jour', 'Bande-annonce'];
 const IMG = 'https://image.tmdb.org/t/p/w342';
 const CACHE_DAYS = 7;
 
@@ -95,6 +95,7 @@ function sheet_(key) {
     sh.setFrozenRows(1);
   }
   if (!sh) throw new Error('Onglet introuvable : ' + TABS[key]);
+  if (key === 'cat' && sh.getRange(1, 10).getValue() === '') sh.getRange(1, 10).setValue('Bande-annonce');
   return sh;
 }
 
@@ -294,8 +295,23 @@ function fetchMovie_(titre, tmdbId) {
     if (!s.results || !s.results.length) return null;
     id = s.results[0].id;
   }
-  const d = tmdb_('/movie/' + id, { append_to_response: 'watch/providers' });
+  const d = tmdb_('/movie/' + id, { append_to_response: 'watch/providers,videos', include_video_language: 'fr,en' });
   const fr = ((d['watch/providers'] || {}).results || {}).FR || {};
+  const vids = ((d.videos || {}).results || []).filter(function (v) {
+    return v.site === 'YouTube' && v.type === 'Trailer';
+  });
+  let trailer = '-';
+  const ranks = [
+    function (v) { return v.iso_639_1 === 'fr' && v.official; },
+    function (v) { return v.iso_639_1 === 'fr'; },
+    function (v) { return v.iso_639_1 === 'en' && v.official; },
+    function (v) { return v.iso_639_1 === 'en'; }
+  ];
+  for (let r = 0; r < ranks.length && trailer === '-'; r++) {
+    for (let i = 0; i < vids.length; i++) {
+      if (ranks[r](vids[i]) && vids[i].key) { trailer = vids[i].key; break; }
+    }
+  }
   return {
     titre: titre,
     tmdb: d.id,
@@ -305,7 +321,8 @@ function fetchMovie_(titre, tmdbId) {
     duree: d.runtime || '',
     abo: names_((fr.flatrate || []).concat(fr.free || [], fr.ads || [])).join(' | '),
     loc: names_((fr.rent || []).concat(fr.buy || [])).join(' | '),
-    maj: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')
+    maj: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
+    trailer: trailer
   };
 }
 
@@ -322,7 +339,7 @@ function upsertCatalogue_(titre, tmdbId) {
 
 function stubCatalogue_(titre) {
   const sh = sheet_('cat');
-  const row = [titre, '', '', '', '', '', '', '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd')];
+  const row = [titre, '', '', '', '', '', '', '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), '-'];
   const f = findRow_('cat', titre);
   if (f.row > 0) sh.getRange(f.row, 1, 1, row.length).setValues([row]);
   else sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
@@ -346,13 +363,17 @@ function allTitles_() {
 /** Met à jour les films absents du catalogue ou périmés (plus de 7 jours), par lots. */
 function refreshCatalogue_(max, force) {
   const known = {};
-  readTab_('cat').forEach(function (r) { known[r.titre] = r.maj; });
+  readTab_('cat').forEach(function (r) { known[r.titre] = r; });
   // avec force : tout ce qui n'a pas été mis à jour aujourd'hui ; sinon, ce qui a plus de 7 jours
   const limit = new Date();
   if (!force) limit.setDate(limit.getDate() - CACHE_DAYS);
   const limitStr = Utilities.formatDate(limit, TZ, 'yyyy-MM-dd');
   const todo = allTitles_().filter(function (t) {
-    return !known[t] || String(known[t]) < limitStr;
+    const row = known[t];
+    if (!row) return true;
+    if (String(row.maj) < limitStr) return true;
+    // trailer vide ou absent : retraiter même si déjà mis à jour aujourd'hui ; '-' = déjà cherché, rien trouvé
+    return row.trailer === '' || row.trailer === null || row.trailer === undefined;
   });
   let done = 0;
   const failed = [];
