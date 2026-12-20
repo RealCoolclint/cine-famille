@@ -1,4 +1,6 @@
-# Récap de session : Ciné en famille, 20 décembre 2026
+> **PROJET : Ciné en famille** (dépôt `RealCoolclint/cine-famille`). Document de la méthode JARVIS propre à ce projet. Ne pas confondre avec les documents du même type (plan directeur, carnet de pièges, récap, prompt de continuation) des autres projets, par exemple la Tranquility Suite.
+
+# Ciné en famille : récap de session (20 décembre 2026)
 
 ## En une phrase
 L'appli « Ciné en famille » fonctionne en vrai : elle lit et écrit dans le Google Sheet, affiche affiches et disponibilités, lance les bandes-annonces en VO avec sous-titres français quand YouTube les propose, bloque les doubles clics et signale les films déjà dans la Watchlist.
@@ -37,7 +39,7 @@ Film choisi hors Watchlist : **Attention au départ !** (2021). Les enfants ont 
 - L'ajout d'un film depuis Ajouter avec lecture du Sheet juste après (les formules des lignes 66 et 67 sont bonnes, mais ces films avaient été ajoutés avant la dernière version du script).
 
 ## Décisions de la session
-Voir PLAN_DIRECTEUR_cine-famille_v1.md (D1 à D12).
+Voir CINE-FAMILLE_PLAN_DIRECTEUR_v1.md (D1 à D12).
 
 ## Dettes et polish (liste visible)
 - Coche verte du bouton « Dans la watchlist » trop pâle (opacité du bouton inactif).

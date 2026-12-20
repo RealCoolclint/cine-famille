@@ -1,4 +1,6 @@
-# Plan directeur : Ciné en famille (v1, 20 décembre 2026)
+> **PROJET : Ciné en famille** (dépôt `RealCoolclint/cine-famille`). Document de la méthode JARVIS propre à ce projet. Ne pas confondre avec les documents du même type (plan directeur, carnet de pièges, récap, prompt de continuation) des autres projets, par exemple la Tranquility Suite.
+
+# Ciné en famille : plan directeur (v1, 20 décembre 2026)
 
 ## Cap
 Donner à la famille (Martin, Marion, Nina ~11 ans, Samuel ~8 ans) un « mini-Netflix » pour choisir le film du vendredi soir ou du week-end : une culture commune faite de films que les parents ont aimés, de découvertes et de films que les enfants aiment. L'appli doit être simple, rapide et agréable, sur téléphone d'abord.

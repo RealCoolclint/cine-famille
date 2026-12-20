@@ -1,4 +1,6 @@
-# Carnet de pièges : Ciné en famille (v1, 20 décembre 2026)
+> **PROJET : Ciné en famille** (dépôt `RealCoolclint/cine-famille`). Document de la méthode JARVIS propre à ce projet. Ne pas confondre avec les documents du même type (plan directeur, carnet de pièges, récap, prompt de continuation) des autres projets, par exemple la Tranquility Suite.
+
+# Ciné en famille : carnet de pièges (v1, 20 décembre 2026)
 
 À lire avant chaque mini-plan.
 
