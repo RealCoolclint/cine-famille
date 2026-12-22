@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ciné en famille</title>
 <meta name="theme-color" content="#0f1115">
 <style>
@@ -26,9 +26,10 @@
   .bar { max-width: 1200px; margin: 0 auto; padding: 12px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .logo { font-weight: 800; font-size: 20px; letter-spacing: .2px; }
   .logo span { color: var(--accent); }
-  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav { display: flex; gap: 6px; flex-wrap: nowrap; }
   nav button { background: transparent; border: 0; padding: 8px 14px; border-radius: 999px; color: var(--muted); font-weight: 600; }
   nav button.on { background: var(--panel2); color: var(--text); }
+  nav button svg { display: none; }
   main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 80px; }
   .banner { background: #3a2f10; color: #ffd98a; padding: 8px 16px; text-align: center; font-size: 14px; }
 
@@ -171,6 +172,18 @@
   .login { max-width: 360px; margin: 12vh auto; text-align: center; }
   .login input { width: 100%; text-align: center; font-size: 22px; letter-spacing: 6px; margin: 16px 0; }
   .spinner { color: var(--muted); padding: 60px 0; text-align: center; }
+  @media (max-width: 700px) {
+    header { position: static; border-bottom: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    nav#nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: space-around;
+      background: rgba(15,17,21,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+    nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px;
+      font-size: 11px; border-radius: 0; background: transparent; }
+    nav button svg { display: block; width: 24px; height: 24px; }
+    nav button.on { color: var(--accent); background: transparent; }
+    body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  }
 </style>
 </head>
 <body>
@@ -196,7 +209,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-22 d";
+const APP_VERSION = "2026-12-22 e";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -365,10 +378,19 @@ function showVersion() {
 
 /* ---------- Vues ---------- */
 
-const NAV = [["soiree", "Ce soir"], ["catalogue", "Catalogue"], ["vus", "Déjà vus"], ["ajouter", "Ajouter"], ["reglages", "Réglages"]];
+const NAV = [
+  ["soiree", "Accueil", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>`],
+  ["catalogue", "Catalogue", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></svg>`],
+  ["vus", "Déjà vus", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m8.5 12.2 2.3 2.3 4.7-5"/></svg>`],
+  ["ajouter", "Ajouter", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8.5v7M8.5 12h7"/></svg>`],
+  ["reglages", "Réglages", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="11" cy="17" r="1.6"/></svg>`]
+];
 
 function render() {
-  $("#nav").innerHTML = NAV.map(n => `<button data-act="nav" data-v="${n[0]}" class="${state.view === n[0] ? "on" : ""}">${n[1]}</button>`).join("");
+  $("#nav").innerHTML = NAV.map(n => {
+    const on = state.view === n[0];
+    return `<button data-act="nav" data-v="${n[0]}" class="${on ? "on" : ""}" aria-label="${n[1]}"${on ? ' aria-current="page"' : ""}>${n[2]}<span>${n[1]}</span></button>`;
+  }).join("");
   const v = { soiree: viewSoiree, catalogue: viewCatalogue, vus: viewVus, ajouter: viewAjouter, reglages: viewReglages }[state.view];
   $("#app").innerHTML = v();
   if (state.view === "catalogue") fillGrid();
@@ -414,7 +436,7 @@ function rangees() {
 
 function heroHtml(f, spin) {
   if (!f) {
-    if (pool().length) return `<div class="empty">Prêt ? Appuie sur Tirer au sort pour que le hasard choisisse la soirée.</div>`;
+    if (pool().length) return `<div class="empty">Prêt ? Appuie sur Tirer au sort pour que le hasard choisisse la séance.</div>`;
     return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
   }
   const plats = f.mine.length ? "Sur " + f.mine.join(", ") : f.cat ? (f.loc.length ? "En location ou achat" : "Pas en streaming en ce moment") : "Plateformes pas encore chargées";
