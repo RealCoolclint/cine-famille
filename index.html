@@ -75,6 +75,22 @@
   .empty { color: var(--muted); padding: 40px 10px; text-align: center; }
   @media (max-width: 700px) { .hero { min-height: 300px; } .hero h2 { font-size: 24px; } .hero-body { padding: 16px; } }
 
+  .rail-t { margin: 22px 0 10px; font-size: 17px; color: var(--text); }
+  .rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; margin: 0 -16px 22px; padding: 0 16px 6px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { flex: 0 0 auto; scroll-snap-align: start; }
+  .rail .card { width: 132px; }
+  .rail .card.big { position: relative; width: min(78vw, 340px); aspect-ratio: 16 / 9; border-radius: var(--radius);
+    overflow: hidden; display: block; background: var(--panel2); }
+  .rail .card.big img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .rail .card.big .shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to top, rgba(15,17,21,.92) 0%, rgba(15,17,21,.45) 42%, rgba(15,17,21,0) 72%); }
+  .rail .card.big .cap { position: absolute; left: 12px; right: 12px; bottom: 10px; }
+  .rail .card.big .t { font-weight: 700; margin: 0; font-size: 16px; line-height: 1.2; color: #fff; }
+  .rail .card.big .m { color: #d4d8e0; font-size: 13px; margin-top: 3px; }
+  .rail .card.big:hover, .rail .card.big:focus-visible { outline: 2px solid var(--accent); }
+
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
   .card { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-self: start; width: 100%; }
   footer { max-width: 1200px; margin: 0 auto; padding: 0 16px 40px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
@@ -172,7 +188,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-22 a";
+const APP_VERSION = "2026-12-22 b";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -193,7 +209,7 @@ const state = {
   view: "soiree",
   soir: { onlyAvail: true, maxMin: 0, horizon: "Maintenant", genre: "", pick: null, rolling: false },
   cat: { q: "", statut: "À voir", plat: "", horizon: "" },
-  results: [], busy: false, writing: false
+  results: [], busy: false, writing: false, ordre: {}
 };
 
 /* ---------- Données ---------- */
@@ -315,6 +331,13 @@ function card(f) {
   return `<button class="card" data-act="open" data-t="${esc(f.titre)}">${poster(f)}${badges(f)}
     <div class="t">${esc(f.titre)}</div><div class="m">${esc(metaLine(f))}</div></button>`;
 }
+function bigCard(f) {
+  const src = f.fond || f.poster;
+  const img = src ? `<img src="${esc(src)}" alt="" loading="lazy">` : "";
+  const meta = [f.annee, fmtMin(f.runtime)].filter(Boolean).join(" · ");
+  return `<button class="card big" data-act="open" data-t="${esc(f.titre)}">${img}<div class="shade" aria-hidden="true"></div>
+    <div class="cap"><div class="t">${esc(f.titre)}</div>${meta ? `<div class="m">${esc(meta)}</div>` : ""}</div></button>`;
+}
 
 function toast(msg, err) {
   const el = $("#toast");
@@ -361,6 +384,25 @@ function genres() {
   return Array.from(set).sort((a, b) => a.localeCompare(b, "fr"));
 }
 
+function ordreTitre(titre) {
+  if (state.ordre[titre] == null) state.ordre[titre] = Math.random();
+  return state.ordre[titre];
+}
+function rangees() {
+  const base = pool().filter(f => f.titre !== state.soir.pick);
+  const tri = films => films.slice().sort((a, b) => ordreTitre(a.titre) - ordreTitre(b.titre));
+  const out = [];
+  SUBS.forEach(s => {
+    const nom = s[0];
+    if (!state.subs.includes(nom)) return;
+    const films = tri(base.filter(f => f.mine.includes(nom)));
+    if (films.length) out.push({ nom, films });
+  });
+  const autres = tri(base.filter(f => !f.mine.length));
+  if (autres.length) out.push({ nom: "Autres films", films: autres });
+  return out;
+}
+
 function heroHtml(f, spin) {
   if (!f) {
     if (pool().length) return `<div class="empty">Prêt ? Appuie sur Tirer au sort pour que le hasard choisisse la soirée.</div>`;
@@ -392,7 +434,11 @@ function viewSoiree() {
   const s = state.soir, p = pool();
   const hasData = state.films.some(f => f.cat);
   const pick = s.pick && state.films.find(f => f.titre === s.pick);
-  const others = p.filter(f => f.titre !== s.pick).sort(() => Math.random() - .5).slice(0, 6);
+  const rails = rangees().map(r => {
+    const titre = r.nom === "Autres films" ? "Autres films" : "Sur " + r.nom;
+    const cartes = r.films.map((f, i) => i === 0 ? bigCard(f) : card(f)).join("");
+    return `<h3 class="rail-t">${esc(titre)}</h3><div class="rail">${cartes}</div>`;
+  }).join("");
   return `
   <div class="filters">
     <button class="btn primary big" data-act="pick" ${s.rolling ? "disabled" : ""}>Tirer au sort</button>
@@ -403,7 +449,7 @@ function viewSoiree() {
   </div>
   <div id="hero">${heroHtml(pick, s.rolling)}</div>
   <div class="muted" style="margin:0 0 10px">${p.length} film${p.length > 1 ? "s" : ""} possible${p.length > 1 ? "s" : ""} avec ces filtres</div>
-  ${others.length ? `<h3 style="margin-bottom:12px">D'autres idées</h3><div class="grid">${others.map(card).join("")}</div>` : ""}`;
+  ${rails}`;
 }
 
 function viewCatalogue() {
