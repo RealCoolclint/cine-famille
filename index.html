@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ciné en famille</title>
 <meta name="theme-color" content="#0f1115">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0f1115; --panel: #181b22; --panel2: #20242d; --line: #2b303b;
@@ -66,8 +69,10 @@
 
   .hero { position: relative; overflow: hidden; width: 100%; min-height: clamp(300px, 46vw, 480px);
     background: var(--panel); border-radius: 20px; margin-bottom: 26px; }
+  .hero picture { position: absolute; inset: 0; display: block; }
   .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
     animation: heroFade .6s ease; }
+  .hero-meta { display: none; }
   @keyframes heroFade { from { opacity: 0; } to { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .hero-bg { animation: none; } }
   .hero-shade { position: absolute; inset: 0; pointer-events: none;
@@ -211,6 +216,36 @@
     body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
     .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   }
+  @media (max-width: 700px) and (orientation: portrait) {
+    body.accueil header { position: absolute; left: 0; right: 0; top: 0; background: transparent; border: 0; }
+    body.accueil main { max-width: none; padding: 0 0 80px; }
+    body.accueil .soir { display: flex; flex-direction: column; }
+    body.accueil #hero { order: -1; width: 100%; }
+    body.accueil .accfilters { padding: 16px 16px 0; }
+    body.accueil .soir > .muted { padding: 0 16px; }
+    body.accueil .rail-t { padding: 0 16px; }
+    body.accueil .rail { margin-left: 0; margin-right: 0; }
+    body.accueil .hero { width: 100%; height: calc(100svh - 72px - env(safe-area-inset-bottom));
+      min-height: calc(100svh - 72px - env(safe-area-inset-bottom)); border-radius: 0; margin: 0;
+      font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body.accueil .hero-shade { background: linear-gradient(to top, #0b0a09 0%, rgba(11,10,9,.58) 40%, rgba(11,10,9,0) 72%); }
+    body.accueil .hero-body { top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      text-align: center; padding: 24px 20px 28px; pointer-events: none; }
+    body.accueil .hero-body .hero-logo, body.accueil .hero-body h2, body.accueil .hero-body button { pointer-events: auto; }
+    body.accueil .hero-logo { object-position: center bottom; margin: 0 auto 12px; max-width: min(82%, 320px); }
+    body.accueil .hero h2 { font-size: 36px; text-align: center; margin: 0 0 10px; }
+    body.accueil .hero-genres, body.accueil .hero .sub, body.accueil .hero .acts .info { display: none; }
+    body.accueil .hero-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0;
+      color: #f3efe8; font-size: 15px; font-weight: 600; }
+    body.accueil .hero .acts { justify-content: center; margin-top: 18px; }
+    body.accueil .hero .acts .play { background: #f3efe8; color: #0b0a09; height: 52px; padding: 0 22px;
+      border-radius: 999px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    body.accueil .hero.hero-noimg .hero-body { justify-content: center; padding-bottom: 24px; }
+    body.accueil .hero.hero-noimg h2 { font-size: 42px; line-height: 1.05; }
+    body.accueil .hero.hero-poster .hero-logo,
+    body.accueil .hero.hero-poster h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  }
 </style>
 </head>
 <body>
@@ -315,7 +350,8 @@ function buildFilms() {
       trailer: c && typeof c.trailer === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(c.trailer) ? c.trailer : "",
       trailerLang: c && typeof c.trailerLang === "string" && /^[a-z]{2,3}$/.test(c.trailerLang) ? c.trailerLang : "",
       fond: c && typeof c.fond === "string" && /^https:\/\/image\.tmdb\.org\/t\/p\/(w1280|w500)\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(c.fond) ? c.fond : "",
-      logo: c && typeof c.logo === "string" && /^https:\/\/image\.tmdb\.org\/t\/p\/(w1280|w500)\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(c.logo) ? c.logo : ""
+      logo: c && typeof c.logo === "string" && /^https:\/\/image\.tmdb\.org\/t\/p\/(w1280|w500)\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(c.logo) ? c.logo : "",
+      nue: c && typeof c.nue === "string" && /^https:\/\/image\.tmdb\.org\/t\/p\/w780\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(c.nue) ? c.nue : ""
     }, o);
     f.noteFamille = avg(lg.map(l => typeof l.moyenne === "number" ? l.moyenne : null));
     f.derniere = lg.length ? lg[0].date : "";
@@ -357,7 +393,12 @@ document.addEventListener("error", e => {
     t.closest(".poster").replaceWith(d);
   }
   if (t && t.tagName === "IMG" && t.closest && t.closest(".card.big")) t.remove();
-  if (t && t.classList && t.classList.contains("hero-bg")) t.remove();
+  if (t && t.classList && t.classList.contains("hero-bg")) {
+    const hero = t.closest(".hero");
+    const pic = t.closest("picture");
+    (pic || t).remove();
+    if (hero) { hero.classList.remove("hero-nue", "hero-poster"); hero.classList.add("hero-noimg"); }
+  }
   if (t && t.classList && t.classList.contains("fiche-bg")) t.remove();
   if (t && t.classList && t.classList.contains("hero-logo") && t.closest && t.closest(".fiche-head")) {
     const h = document.createElement("h2");
@@ -425,6 +466,7 @@ function render() {
     return `<button data-act="nav" data-v="${n[0]}" class="${on ? "on" : ""}" aria-label="${n[1]}"${on ? ' aria-current="page"' : ""}>${n[2]}<span>${n[1]}</span></button>`;
   }).join("");
   const v = { soiree: viewSoiree, catalogue: viewCatalogue, vus: viewVus, ajouter: viewAjouter, reglages: viewReglages }[state.view];
+  document.body.classList.toggle("accueil", state.view === "soiree");
   const sl = document.querySelector(".chips") ? document.querySelector(".chips").scrollLeft : 0;
   $("#app").innerHTML = v();
   if (document.querySelector(".chips")) document.querySelector(".chips").scrollLeft = sl;
@@ -469,6 +511,14 @@ function rangees() {
   return out;
 }
 
+function posterW780(url) {
+  const p = String(url || "").trim();
+  if (!p) return "";
+  return p.indexOf("/w342/") >= 0 ? p.replace("/w342/", "/w780/") : p;
+}
+function heroPortraitSrc(f) {
+  return f.nue || posterW780(f.poster) || "";
+}
 function heroHtml(f, spin) {
   if (!f) {
     return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
@@ -478,18 +528,26 @@ function heroHtml(f, spin) {
   infos.push(esc(f.mine.length ? f.mine.join(", ") : plats));
   if (f.noteFamille != null) infos.push(`<span class="note">★ ${esc(fmtNote(f.noteFamille))}</span>`);
   if (f.annee) infos.push(esc(f.annee));
+  const portraitSrc = heroPortraitSrc(f);
+  const deskSrc = f.fond || "";
+  const heroKind = spin ? " hero-noimg" : f.nue ? " hero-nue" : portraitSrc ? " hero-poster" : " hero-noimg";
   const titre = (!spin && f.logo)
     ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}" data-act="open" data-t="${esc(f.titre)}">`
     : spin
       ? `<h2>${esc(f.titre)}</h2>`
       : `<h2 data-act="open" data-t="${esc(f.titre)}">${esc(f.titre)}</h2>`;
-  return `<div class="hero${spin ? " spin" : ""}">
-    ${!spin && f.fond ? `<img class="hero-bg" src="${esc(f.fond)}" alt="" aria-hidden="true">` : ""}
+  const pic = !spin && (deskSrc || portraitSrc)
+    ? `<picture>${portraitSrc ? `<source media="(max-width: 700px) and (orientation: portrait)" srcset="${esc(portraitSrc)}">` : ""}${deskSrc ? `<source media="(min-width: 701px), (orientation: landscape)" srcset="${esc(deskSrc)}">` : ""}<img class="hero-bg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="" aria-hidden="true" data-act="open" data-t="${esc(f.titre)}"></picture>`
+    : "";
+  const metaPort = [f.annee, fmtMin(f.runtime), f.mine.join(", ")].map(x => String(x || "").trim()).filter(Boolean);
+  return `<div class="hero${spin ? " spin" : ""}${heroKind}">
+    ${pic}
     <div class="hero-shade" aria-hidden="true"></div>
     <div class="hero-body">
       ${!spin && String(f.genre || "").trim() ? `<div class="hero-genres"><span>${esc(f.genre)}</span></div>` : ""}
       ${titre}
       <div class="sub">${infos.filter(Boolean).join(" · ")}</div>
+      ${metaPort.length ? `<div class="hero-meta">${metaPort.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
       ${spin ? "" : `<div class="acts">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
         ${f.trailer
@@ -513,7 +571,7 @@ function viewSoiree() {
     const cartes = r.films.map((f, i) => i === 0 ? bigCard(f) : card(f)).join("");
     return `<h3 class="rail-t">${esc(titre)}</h3><div class="rail${r.nom === "Autres films" ? "" : " plat"}">${cartes}</div>`;
   }).join("");
-  return `
+  return `<div class="soir">
   <div class="accfilters">
     <button class="btn primary big" data-act="pick" ${s.rolling ? "disabled" : ""}>Tirer au sort</button>
     <div class="chips">
@@ -525,7 +583,7 @@ function viewSoiree() {
   </div>
   <div id="hero">${heroHtml(pick, s.rolling)}</div>
   <div class="muted" style="margin:0 0 10px">${p.length} film${p.length > 1 ? "s" : ""} possible${p.length > 1 ? "s" : ""} avec ces filtres</div>
-  ${rails}`;
+  ${rails}</div>`;
 }
 
 function viewCatalogue() {
