@@ -1,0 +1,43 @@
+> **PROJET : Ciné en famille** (dépôt `RealCoolclint/cine-famille`). Document de la méthode JARVIS propre à ce projet. Ne pas confondre avec les documents du même type (plan directeur, carnet de pièges, récap, prompt de continuation) des autres projets, par exemple la Tranquility Suite.
+
+# Ciné en famille : carnet de pièges (v2, 22 décembre 2026)
+
+À lire avant chaque mini-plan.
+
+## Déploiement
+1. **Apps Script ≠ GitHub.** Après chaque changement de `Code.gs` sur GitHub : `pbcopy < ~/Documents/GitHub/cine-famille/apps-script/Code.gs`, puis dans l'éditeur Apps Script Cmd+A, Cmd+V, Cmd+S. Ensuite Déployer → Gérer les déploiements → crayon → Version « Nouvelle version » → Déployer. Jamais « Nouveau déploiement » : l'URL `/exec` changerait.
+2. **Après `pbcopy`, ne rien copier d'autre** (Cmd+C) avant de coller : le presse-papiers serait écrasé (arrivé : du texte de Terminal collé à la place du code).
+3. **GitHub Pages met environ 2 minutes** à republier. Recharger avec Cmd+Maj+R et lire le numéro de version en pied de page avant de tester. Sans cette vérification, on teste l'ancienne version (arrivé avec le double clic).
+4. **Le dépôt du bac à sable de Claude est périmé par nature** : seule la copie du Mac et GitHub font foi. Claude refait un `git pull` sur sa copie avant toute lecture de code.
+5. **Après un changement de colonnes du Catalogue**, les nouvelles colonnes ne se remplissent qu'avec « Actualiser maintenant » (Réglages) ; le script écrit seul les en-têtes manquants. Compter plusieurs minutes pour une centaine de films (lots de 25).
+
+## Google Sheet
+6. **Sheet en langue française : séparateur `;` dans les formules.** `setFormula` avec des virgules produit `#ERROR!` (arrivé sur Real Steel). Le code utilise `sep_()`.
+7. **Les onglets sont lus par position de colonne** : ne pas insérer ou déplacer des colonnes sans changer le script.
+8. **Toute suppression de ligne dans le Sheet demande l'accord explicite de Martin** et est confirmée avant.
+9. Les formules « dernière vision » et « note » d'une ligne Watchlist dépendent du titre exact écrit dans le Carnet.
+10. **Le retraitement du Catalogue se fait avec l'identifiant TMDB déjà connu**, jamais par recherche de titre : risque d'homonymes sur un retraitement complet (corrigé dans le commit `be776ad`).
+11. **Le genre des films est du texte libre** écrit dans la Watchlist (« Cape et épée », « Aventure et science-fiction ») : ne pas le découper automatiquement ; le filtre de genre n'en prend que le premier mot.
+
+## Appli
+12. **Le doublon a une cause UX** : un clic sans effet visible invite à recliquer. Tout nouveau bouton d'écriture passe par `run(fn, okMsg)` pour bénéficier du voile.
+13. **`run` sert aussi à la recherche TMDB** : le voile ne doit s'afficher que quand `okMsg` est fourni (sinon il reste coincé).
+14. **La fiche d'un film n'affiche « On le regarde » que si le statut n'est pas « Vu en famille »** : écart connu.
+15. **La page normalise les titres plus largement que le script** (accents, ponctuation) : la page bloque plus que le script.
+16. **Sous-titres français de bandes-annonces** : demandés mais pas toujours disponibles chez YouTube.
+17. **Les `data-act` et `data-t` sont le contrat des gestionnaires de clics** : une refonte visuelle les garde tels quels.
+18. **Les filtres de départ sont réellement actifs** (horizon « Maintenant », « Nos abonnements » cochée) : un film qui manque est peut-être filtré, pas absent. Les pastilles dorées le montrent.
+19. **`viewSoiree` fixe `state.soir.pick` pendant le rendu** (choix automatique du hero). Ce choix doit rester avant le calcul des rangées, qui excluent le film du hero, et ne pas s'exécuter pendant le tirage (`rolling`).
+20. **Un clic dans l'iframe YouTube ne remonte pas à la page** et Échap n'y agit pas quand la vidéo a le focus : on ferme le lecteur par la croix ou en touchant le fond.
+21. **`position: fixed` dans un élément qui a `backdrop-filter` se cale sur cet élément**, pas sur l'écran : sur téléphone le flou de l'en-tête est coupé pour que la barre d'onglets reste en bas (arrivé le 22/12).
+
+## Outils et méthode
+22. **Terminal** : `node --check` refuse `.gs` (Node 25). Copier en `.js` dans `/tmp` puis vérifier.
+23. **Téléchargements** : le tri automatique range les ZIP dans `~/Downloads/Images disques & ZIPs/` ; chercher avec `find` si un fichier manque.
+24. **Lecture du code par Claude** : un résumé de page web ne donne pas le code mot pour mot. Pour relire le vrai fichier, demander la sortie `git status && git --no-pager diff`.
+25. **Le compte rendu de Cursor ne vaut pas validation** : il est arrivé plusieurs fois sans diff. Claude ne valide qu'après avoir lu le diff réel, avant tout commit.
+26. **Une commande Terminal étiquetée « bloc ouvert » échoue si le Terminal vient de s'ouvrir dans `~`** (arrivé le 22/12 : « pas un dépôt git »). Chaque commande Git commence par `cd ~/Documents/GitHub/cine-famille &&`.
+27. **Ne jamais demander ni écrire le PIN ou la clé TMDB dans le chat.** Ils vivent dans les Propriétés du script.
+28. **JARVIS ne code pas** : toute modification passe par un prompt Cursor (un fichier, « Ne touche à rien d'autre. »). Leçon du 19 décembre : le premier code avait été écrit directement par Claude, contre la méthode.
+29. **Une affirmation sur le comportement de l'appli se vérifie dans le code** avant d'être dite (arrivé le 22/12 : « Autres films » peut aussi apparaître quand « Nos abonnements » est cochée, car les films sans entrée au Catalogue passent le filtre de disponibilité).
+30. **Hazel range les téléchargements** (Mac maison) : un `.md` va dans `~/Downloads/Markdowns/`, et tout nom contenant « carnet_pieges » part ensuite dans `Markdowns/Tranquility files/`, y compris le carnet de Ciné en famille (arrivé le 22/12). Avant de conclure qu'un fichier manque, lancer `find ~/Downloads ~/Desktop -type f ! -name '.*' -newermt "$(date +%F)"` après quelques secondes. Les règles ont été lues dans les exports Hazel du 8 septembre 2026 ; celles du Bureau et du Studio sont inconnues.
