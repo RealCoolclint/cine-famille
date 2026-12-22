@@ -75,6 +75,9 @@
       linear-gradient(to top, rgba(15,17,21,.95) 0%, rgba(15,17,21,.55) 45%, rgba(15,17,21,0) 100%),
       linear-gradient(to right, rgba(15,17,21,.85) 0%, rgba(15,17,21,0) 65%); }
   .hero-body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 28px; }
+  .hero-genres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .hero-genres span { background: rgba(255,255,255,.16); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; color: #e8ebf0; }
   .hero h2 { font-size: 34px; line-height: 1.1; margin: 0 0 8px; cursor: pointer; color: #fff; }
   .hero-logo { display: block; max-height: 110px; max-width: min(70%, 420px); width: auto; height: auto;
     object-fit: contain; object-position: left bottom; margin: 0 0 10px; cursor: pointer; }
@@ -225,7 +228,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-22 f";
+const APP_VERSION = "2026-12-22 g";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -454,7 +457,6 @@ function rangees() {
 
 function heroHtml(f, spin) {
   if (!f) {
-    if (pool().length) return `<div class="empty">Prêt ? Appuie sur Tirer au sort pour que le hasard choisisse la séance.</div>`;
     return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
   }
   const plats = f.mine.length ? "Sur " + f.mine.join(", ") : f.cat ? (f.loc.length ? "En location ou achat" : "Pas en streaming en ce moment") : "Plateformes pas encore chargées";
@@ -471,6 +473,7 @@ function heroHtml(f, spin) {
     ${!spin && f.fond ? `<img class="hero-bg" src="${esc(f.fond)}" alt="" aria-hidden="true">` : ""}
     <div class="hero-shade" aria-hidden="true"></div>
     <div class="hero-body">
+      ${!spin && String(f.genre || "").trim() ? `<div class="hero-genres"><span>${esc(f.genre)}</span></div>` : ""}
       ${titre}
       <div class="sub">${infos.filter(Boolean).join(" · ")}</div>
       ${spin ? "" : `<div class="acts">
@@ -485,6 +488,10 @@ function heroHtml(f, spin) {
 
 function viewSoiree() {
   const s = state.soir, p = pool();
+  if (!s.rolling) {
+    if (p.length === 0) s.pick = null;
+    else if (!s.pick || !p.some(f => f.titre === s.pick)) s.pick = p[Math.floor(Math.random() * p.length)].titre;
+  }
   const hasData = state.films.some(f => f.cat);
   const pick = s.pick && state.films.find(f => f.titre === s.pick);
   const rails = rangees().map(r => {
