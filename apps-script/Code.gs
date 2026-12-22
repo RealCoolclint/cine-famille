@@ -18,10 +18,12 @@ const FIELDS = {
   ideas: ['titre', 'genre', 'duree', 'horizon', 'fil', 'pourquoi', 'verdict', 'remarques'],
   wish: ['titre', 'par', 'pourquoi', 'verdict', 'remarques'],
   log: ['date', 'film', 'porte', 'martin', 'marion', 'nina', 'samuel', 'moyenne', 'scene', 'remarques'],
-  cat: ['titre', 'tmdb', 'annee', 'affiche', 'synopsis', 'duree', 'abo', 'loc', 'maj', 'trailer', 'trailerLang']
+  cat: ['titre', 'tmdb', 'annee', 'affiche', 'synopsis', 'duree', 'abo', 'loc', 'maj', 'trailer', 'trailerLang', 'fond', 'logo']
 };
-const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Durée (min)', 'Abonnement', 'Location ou achat', 'Mis à jour', 'Bande-annonce', 'Langue bande-annonce'];
+const CAT_HEADERS = ['Titre', 'TMDB id', 'Année', 'Affiche', 'Synopsis', 'Durée (min)', 'Abonnement', 'Location ou achat', 'Mis à jour', 'Bande-annonce', 'Langue bande-annonce', 'Image de fond', 'Logo'];
 const IMG = 'https://image.tmdb.org/t/p/w342';
+const BACK = 'https://image.tmdb.org/t/p/w1280';
+const LOGO = 'https://image.tmdb.org/t/p/w500';
 const CACHE_DAYS = 7;
 let catHeadersChecked_ = false;
 let sheetLocale_ = null;
@@ -105,6 +107,8 @@ function sheet_(key) {
   if (key === 'cat' && !catHeadersChecked_) {
     if (sh.getRange(1, 10).getValue() === '') sh.getRange(1, 10).setValue('Bande-annonce');
     if (sh.getRange(1, 11).getValue() === '') sh.getRange(1, 11).setValue('Langue bande-annonce');
+    if (sh.getRange(1, 12).getValue() === '') sh.getRange(1, 12).setValue('Image de fond');
+    if (sh.getRange(1, 13).getValue() === '') sh.getRange(1, 13).setValue('Logo');
     catHeadersChecked_ = true;
   }
   return sh;
@@ -332,7 +336,7 @@ function fetchMovie_(titre, tmdbId) {
     if (!s.results || !s.results.length) return null;
     id = s.results[0].id;
   }
-  const d = tmdb_('/movie/' + id, { append_to_response: 'watch/providers,videos', include_video_language: 'fr,en' });
+  const d = tmdb_('/movie/' + id, { append_to_response: 'watch/providers,videos,images', include_video_language: 'fr,en', include_image_language: 'fr,en,null' });
   const fr = ((d['watch/providers'] || {}).results || {}).FR || {};
   const orig = d.original_language;
   let results = ((d.videos || {}).results || []).slice();
@@ -375,7 +379,27 @@ function fetchMovie_(titre, tmdbId) {
     loc: names_((fr.rent || []).concat(fr.buy || [])).join(' | '),
     maj: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'),
     trailer: chosen ? chosen.key : '-',
-    trailerLang: chosen ? (chosen.iso_639_1 || '-') : '-'
+    trailerLang: chosen ? (chosen.iso_639_1 || '-') : '-',
+    fond: d.backdrop_path ? BACK + d.backdrop_path : '-',
+    logo: (function () {
+      const logos = ((d.images || {}).logos || []).filter(function (im) {
+        return im && im.file_path && String(im.file_path).slice(-4) === '.png';
+      });
+      const logoLangs = ['fr', 'en'];
+      if (orig && logoLangs.indexOf(orig) < 0) logoLangs.push(orig);
+      logoLangs.push(null);
+      for (let L = 0; L < logoLangs.length; L++) {
+        const lang = logoLangs[L];
+        let best = null;
+        for (let i = 0; i < logos.length; i++) {
+          const imLang = logos[i].iso_639_1 == null ? null : logos[i].iso_639_1;
+          if (imLang !== lang) continue;
+          if (!best || Number(logos[i].vote_average || 0) > Number(best.vote_average || 0)) best = logos[i];
+        }
+        if (best) return LOGO + best.file_path;
+      }
+      return '-';
+    })()
   };
 }
 
@@ -392,7 +416,7 @@ function upsertCatalogue_(titre, tmdbId) {
 
 function stubCatalogue_(titre) {
   const sh = sheet_('cat');
-  const row = [titre, '', '', '', '', '', '', '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), '-', '-'];
+  const row = [titre, '', '', '', '', '', '', '', Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'), '-', '-', '-', '-'];
   const f = findRow_('cat', titre);
   if (f.row > 0) sh.getRange(f.row, 1, 1, row.length).setValues([row]);
   else sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setValues([row]);
@@ -425,9 +449,9 @@ function refreshCatalogue_(max, force) {
     const row = known[t];
     if (!row) return true;
     if (String(row.maj) < limitStr) return true;
-    // trailer ou trailerLang vide, null ou absent : retraiter même si déjà mis à jour aujourd'hui ; '-' = déjà cherché
+    // trailer, trailerLang, fond ou logo vide, null ou absent : retraiter même si déjà mis à jour aujourd'hui ; '-' = déjà cherché
     const empty = function (v) { return v === '' || v === null || v === undefined; };
-    return empty(row.trailer) || empty(row.trailerLang);
+    return empty(row.trailer) || empty(row.trailerLang) || empty(row.fond) || empty(row.logo);
   });
   let done = 0;
   const failed = [];
