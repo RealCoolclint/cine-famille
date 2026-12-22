@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0f1115">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #0f1115; --panel: #181b22; --panel2: #20242d; --line: #2b303b;
@@ -209,25 +209,63 @@
     nav#nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; justify-content: space-around;
       background: rgba(15,17,21,.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-    nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px;
+    nav#nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px;
       font-size: 11px; border-radius: 0; background: transparent; }
-    nav button svg { display: block; width: 24px; height: 24px; }
-    nav button.on { color: var(--accent); background: transparent; }
+    nav#nav button svg { display: block; width: 24px; height: 24px; }
+    nav#nav button.on { color: var(--accent); background: transparent; }
     body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
     .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   }
+  .menubtn, #pickbtn, #menu { display: none; }
   @media (max-width: 700px) and (orientation: portrait) {
-    body.accueil header { position: absolute; left: 0; right: 0; top: 0; background: transparent; border: 0; }
-    body.accueil main { max-width: none; padding: 0 0 80px; }
+    header, nav#nav { display: none; }
+    body { padding-bottom: 0; }
+    .toast { bottom: calc(20px + env(safe-area-inset-bottom)); }
+    main { padding-top: calc(64px + env(safe-area-inset-top)); }
+    body.pret .menubtn { display: flex; position: fixed; top: calc(10px + env(safe-area-inset-top));
+      right: calc(10px + env(safe-area-inset-right)); z-index: 46; width: 44px; height: 44px;
+      align-items: center; justify-content: center; padding: 0; border: 0; background: transparent;
+      color: #f3efe8; }
+    .menubtn svg { width: 20px; height: 20px; display: block; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7)); }
+    .menubtn .menu-x { display: none; }
+    .menubtn[aria-expanded="true"] .menu-ico { display: none; }
+    .menubtn[aria-expanded="true"] .menu-x { display: block; }
+    body.pret.accueil #pickbtn { display: flex; position: fixed; top: calc(10px + env(safe-area-inset-top));
+      left: calc(10px + env(safe-area-inset-left)); z-index: 46; width: 44px; height: 44px;
+      align-items: center; justify-content: center; padding: 0; border: 0; background: transparent;
+      color: #f3efe8; }
+    body.pret.accueil #pickbtn[hidden] { display: none; }
+    body.pret.accueil:has(#menu.open) #pickbtn { display: none; }
+    #pickbtn svg { width: 20px; height: 20px; display: block; filter: drop-shadow(0 1px 3px rgba(0,0,0,.7)); }
+    #pickbtn:disabled { opacity: .4; }
+    #menu { display: none; position: fixed; inset: 0; z-index: 45; flex-direction: column;
+      overflow-y: auto; -webkit-overflow-scrolling: touch; background: rgba(11,10,9,.985); color: #f3efe8;
+      font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: calc(88px + env(safe-area-inset-top)) calc(32px + env(safe-area-inset-right))
+        calc(40px + env(safe-area-inset-bottom)) calc(32px + env(safe-area-inset-left)); }
+    #menu.open { display: flex; }
+    #menu .menu-nav { display: flex; flex-direction: column; align-items: stretch; }
+    #menu .menu-nav button { flex: none; display: block; height: 52px; padding: 0; border: 0; background: transparent; color: #f3efe8;
+      font-size: 28px; font-weight: 500; text-align: left; }
+    #menu .menu-nav button[aria-current="page"] { color: #f3efe8; }
+    #menu .menu-filters { margin-top: 40px; }
+    #menu .menu-row { display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      min-height: 52px; border-bottom: 1px solid #23211e; font-size: 15px; }
+    #menu .menu-row span:first-child { color: #8f8980; }
+    #menu .menu-row select { appearance: none; -webkit-appearance: none; background: transparent; border: 0;
+      color: #f3efe8; font: inherit; font-size: 15px; text-align: right; padding: 0; max-width: 58%; }
+    #menu .menu-val { color: #f3efe8; }
+    #menu .menu-check { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    #menu .menu-reglages { margin-top: auto; padding: 24px 0 0; border: 0; background: transparent;
+      color: #8f8980; font-size: 14px; text-align: left; }
+    body.accueil main { max-width: none; padding: 0; }
     body.accueil .soir { display: flex; flex-direction: column; }
     body.accueil #hero { order: -1; width: 100%; }
-    body.accueil .accfilters { padding: 16px 16px 0; }
-    body.accueil .soir > .muted { padding: 0 16px; }
-    body.accueil .rail-t { padding: 0 16px; }
-    body.accueil .rail { margin-left: 0; margin-right: 0; }
-    body.accueil .hero { width: 100%; height: calc(100svh - 72px - env(safe-area-inset-bottom));
-      min-height: calc(100svh - 72px - env(safe-area-inset-bottom)); border-radius: 0; margin: 0;
+    body.accueil .accfilters, body.accueil .soir > .muted, body.accueil .rail-t, body.accueil .rail { display: none; }
+    body.accueil .hero { width: 100%; height: 100svh; min-height: 100svh; border-radius: 0; margin: 0;
       font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body.accueil #hero > .empty { min-height: 100svh; display: flex; align-items: center; justify-content: center;
+      padding: 88px 24px 40px; color: #f3efe8; }
     body.accueil .hero-shade { background: linear-gradient(to top, #0b0a09 0%, rgba(11,10,9,.58) 40%, rgba(11,10,9,0) 72%); }
     body.accueil .hero-body { top: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
       text-align: center; padding: 24px 20px 28px; pointer-events: none; }
@@ -258,6 +296,14 @@
 </header>
 <main id="app"><div class="spinner">Chargement…</div></main>
 <footer>Ce produit utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB. Les informations de disponibilité en streaming sont fournies par JustWatch. <span class="muted" id="ver"></span></footer>
+<button type="button" id="pickbtn" data-act="pick" aria-label="Tirer au sort" hidden>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3.5c5 0 6 10 11 10H21"/><path d="M3 17h3.5c5 0 6-10 11-10H21"/><path d="M18 4l3 3-3 3"/><path d="M18 14l3 3-3 3"/></svg>
+</button>
+<button type="button" id="menubtn" class="menubtn" data-act="menu" aria-label="Menu" aria-expanded="false" aria-controls="menu">
+  <svg class="menu-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg>
+  <svg class="menu-x" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+</button>
+<div id="menu" hidden></div>
 <div id="modal"></div>
 <div id="player"></div>
 <div id="toast"></div>
@@ -277,6 +323,8 @@ const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEME
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
 const PORTES = ["", "Notre enfance", "Choix des enfants", "Découverte", "Grand classique"];
 const HORIZONS = ["Maintenant", "Bientôt", "Plus tard"];
+const DUREES = [[0, "Toute durée"], [100, "Moins de 1h40"], [120, "Moins de 2h"]];
+const PORTRAIT = "(max-width: 700px) and (orientation: portrait)";
 
 const $ = (s, el) => (el || document).querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -460,17 +508,96 @@ const NAV = [
   ["reglages", "Réglages", `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="11" cy="17" r="1.6"/></svg>`]
 ];
 
+function isPortrait() { return window.matchMedia(PORTRAIT).matches; }
+function lockScroll() {
+  const locked = menuOpen || $("#modal").innerHTML || $("#player").innerHTML;
+  document.body.style.overflow = locked ? "hidden" : "";
+}
+function setMenuBtn(open) {
+  const b = $("#menubtn");
+  if (!b) return;
+  b.setAttribute("aria-expanded", open ? "true" : "false");
+  b.setAttribute("aria-label", open ? "Fermer le menu" : "Menu");
+}
+function syncPickBtn() {
+  const b = $("#pickbtn");
+  if (!b) return;
+  const show = document.body.classList.contains("pret") && document.body.classList.contains("accueil") && !menuOpen && pool().length > 0;
+  b.hidden = !show;
+  b.disabled = !!state.soir.rolling;
+}
+function optsHorizon(cur) {
+  return `<option value="">Tous horizons</option>` + HORIZONS.map(h => `<option${cur === h ? " selected" : ""}>${h}</option>`).join("");
+}
+function optsDuree(cur) {
+  return DUREES.map(o => `<option value="${o[0]}"${Number(cur) === o[0] ? " selected" : ""}>${o[1]}</option>`).join("");
+}
+function optsGenre(cur) {
+  return `<option value="">Tous genres</option>` + genres().map(g => `<option${cur === g ? " selected" : ""}>${esc(g)}</option>`).join("");
+}
+function renderMenu() {
+  const box = $("#menu");
+  if (!box) return;
+  const s = state.soir;
+  const hasData = state.films.some(f => f.cat);
+  const links = [["soiree", "Accueil"], ["catalogue", "Catalogue"], ["vus", "Déjà vus"], ["ajouter", "Ajouter"]];
+  box.innerHTML = `<nav class="menu-nav">${links.map(n => `<button type="button" data-act="nav" data-v="${n[0]}"${state.view === n[0] ? ' aria-current="page"' : ""}>${n[1]}</button>`).join("")}</nav>
+    <div class="menu-filters">
+      <label class="menu-row"><span>Quand</span><select data-f="horizon">${optsHorizon(s.horizon)}</select></label>
+      <label class="menu-row"><span>Durée</span><select data-f="maxMin">${optsDuree(s.maxMin)}</select></label>
+      <label class="menu-row"><span>Genre</span><select data-f="genre">${optsGenre(s.genre)}</select></label>
+      ${hasData ? `<label class="menu-row"><span>Nos abonnements seulement</span><span class="menu-val">${s.onlyAvail ? "Oui" : "Non"}</span><input type="checkbox" class="menu-check" data-f="onlyAvail"${s.onlyAvail ? " checked" : ""}></label>` : ""}
+    </div>
+    <button type="button" class="menu-reglages" data-act="nav" data-v="reglages">Réglages</button>`;
+}
+function openMenu() {
+  if (!isPortrait()) return;
+  menuOpen = true;
+  renderMenu();
+  const box = $("#menu");
+  box.hidden = false;
+  box.classList.add("open");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "Menu");
+  setMenuBtn(true);
+  syncPickBtn();
+  lockScroll();
+}
+function closeMenu() {
+  menuOpen = false;
+  const box = $("#menu");
+  if (box) { box.hidden = true; box.classList.remove("open"); }
+  setMenuBtn(false);
+  syncPickBtn();
+  lockScroll();
+}
+function toggleMenu() { if (menuOpen) closeMenu(); else openMenu(); }
+
+let menuOpen = false;
+
 function render() {
+  const focusEl = document.activeElement;
+  const focusF = menuOpen && focusEl && focusEl.closest && focusEl.closest("#menu") ? focusEl.dataset.f : "";
   $("#nav").innerHTML = NAV.map(n => {
     const on = state.view === n[0];
     return `<button data-act="nav" data-v="${n[0]}" class="${on ? "on" : ""}" aria-label="${n[1]}"${on ? ' aria-current="page"' : ""}>${n[2]}<span>${n[1]}</span></button>`;
   }).join("");
   const v = { soiree: viewSoiree, catalogue: viewCatalogue, vus: viewVus, ajouter: viewAjouter, reglages: viewReglages }[state.view];
+  document.body.classList.add("pret");
   document.body.classList.toggle("accueil", state.view === "soiree");
   const sl = document.querySelector(".chips") ? document.querySelector(".chips").scrollLeft : 0;
   $("#app").innerHTML = v();
   if (document.querySelector(".chips")) document.querySelector(".chips").scrollLeft = sl;
   if (state.view === "catalogue") fillGrid();
+  syncPickBtn();
+  if (menuOpen) {
+    renderMenu();
+    if (focusF) {
+      const el = $("#menu [data-f=\"" + focusF + "\"]");
+      if (el) el.focus();
+    }
+  }
 }
 
 function pool() {
@@ -575,9 +702,9 @@ function viewSoiree() {
   <div class="accfilters">
     <button class="btn primary big" data-act="pick" ${s.rolling ? "disabled" : ""}>Tirer au sort</button>
     <div class="chips">
-      <label class="chip ${s.horizon !== "" ? "on" : ""}"><select data-f="horizon"><option value="">Tous horizons</option>${HORIZONS.map(h => `<option ${s.horizon === h ? "selected" : ""}>${h}</option>`).join("")}</select></label>
-      <label class="chip ${s.maxMin !== 0 ? "on" : ""}"><select data-f="maxMin">${[[0, "Toute durée"], [100, "Moins de 1h40"], [120, "Moins de 2h"]].map(o => `<option value="${o[0]}" ${s.maxMin === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label>
-      <label class="chip ${s.genre !== "" ? "on" : ""}"><select data-f="genre"><option value="">Tous genres</option>${genres().map(g => `<option ${s.genre === g ? "selected" : ""}>${esc(g)}</option>`).join("")}</select></label>
+      <label class="chip ${s.horizon !== "" ? "on" : ""}"><select data-f="horizon">${optsHorizon(s.horizon)}</select></label>
+      <label class="chip ${s.maxMin !== 0 ? "on" : ""}"><select data-f="maxMin">${optsDuree(s.maxMin)}</select></label>
+      <label class="chip ${s.genre !== "" ? "on" : ""}"><select data-f="genre">${optsGenre(s.genre)}</select></label>
       ${hasData ? `<label class="chip toggle ${s.onlyAvail ? "on" : ""}"><input type="checkbox" data-f="onlyAvail" ${s.onlyAvail ? "checked" : ""}><span>Nos abonnements</span></label>` : ""}
     </div>
   </div>
@@ -682,9 +809,9 @@ function viewReglages() {
 
 function openModal(html, cls) {
   $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal${cls ? " " + cls : ""}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
-  document.body.style.overflow = "hidden";
+  lockScroll();
 }
-function closeModal() { $("#modal").innerHTML = ""; document.body.style.overflow = ""; }
+function closeModal() { $("#modal").innerHTML = ""; lockScroll(); }
 const byTitle = t => state.films.find(f => f.titre === t);
 
 function trailerEmbed(f) {
@@ -704,11 +831,11 @@ function openPlayer(f) {
   if (!f || !f.trailer) return;
   const t = trailerEmbed(f);
   $("#player").innerHTML = `<div class="pl-overlay" data-act="plclose" role="dialog" aria-modal="true" aria-label="Bande-annonce"><button class="pl-x" data-act="plclose" aria-label="Fermer la bande-annonce">×</button><div class="pl-box"><div class="pl-view"><iframe src="${t.src}" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="pl-meta">${t.label ? `<span>${esc(t.label)}</span> · ` : ""}<a href="https://www.youtube.com/watch?v=${t.cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a></div></div></div>`;
-  document.body.style.overflow = "hidden";
+  lockScroll();
 }
 function closePlayer() {
   $("#player").innerHTML = "";
-  document.body.style.overflow = $("#modal").innerHTML ? "hidden" : "";
+  lockScroll();
 }
 
 function openDetail(t) {
@@ -815,7 +942,8 @@ async function act(name, el) {
   act.el = el;
   const d = el.dataset;
   switch (name) {
-    case "nav": state.view = d.v; render(); window.scrollTo(0, 0); break;
+    case "menu": toggleMenu(); break;
+    case "nav": closeMenu(); state.view = d.v; render(); window.scrollTo(0, 0); break;
     case "open": openDetail(d.t); break;
     case "trailer": {
       const f = byTitle(d.t);
@@ -826,7 +954,7 @@ async function act(name, el) {
     case "close": closeModal(); break;
     case "overlay": if (el === event.target) closeModal(); break;
     case "cstat": state.cat.statut = d.v; render(); break;
-    case "pick": doPick(); break;
+    case "pick": closeMenu(); if (state.view !== "soiree") { state.view = "soiree"; render(); } doPick(); break;
     case "logfor": openLog(d.t); break;
     case "star": {
       const w = d.who, n = Number(d.n);
@@ -929,7 +1057,8 @@ document.addEventListener("click", e => {
   window.event = e;
   act(t.dataset.act, t);
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) { if ($("#player").innerHTML) closePlayer(); else closeModal(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) { if ($("#player").innerHTML) closePlayer(); else if ($("#modal").innerHTML) closeModal(); else if (menuOpen) closeMenu(); } });
+window.matchMedia(PORTRAIT).addEventListener("change", () => { if (!isPortrait() && menuOpen) closeMenu(); });
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.f) {
