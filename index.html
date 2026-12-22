@@ -84,13 +84,13 @@
   .hero .sub { color: #d4d8e0; margin: 0; font-size: 15px; }
   .hero .sub .note { color: var(--accent); font-weight: 700; }
   .hero .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
-  .hero .acts .play { background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  .hero .acts .play, .fiche-head .acts .play { background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     color: #fff; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; }
-  .hero .acts .play svg { width: 16px; height: 16px; display: block; }
-  .hero .acts .info { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0;
+  .hero .acts .play svg, .fiche-head .acts .play svg { width: 16px; height: 16px; display: block; }
+  .hero .acts .info, .fiche-head .acts .info { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0;
     background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-  .hero .acts .info svg { width: 20px; height: 20px; display: block; }
+  .hero .acts .info svg, .fiche-head .acts .info svg { width: 20px; height: 20px; display: block; }
   .hero.spin .hero-body { padding-bottom: 28px; }
   .empty { color: var(--muted); padding: 40px 10px; text-align: center; }
   @media (max-width: 700px) { .hero { min-height: 300px; } .hero h2 { font-size: 24px; } .hero-body { padding: 16px; } }
@@ -147,14 +147,22 @@
     justify-content: center; overflow-y: auto; padding: 24px 12px; }
   .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; width: 100%; max-width: 760px; padding: 22px; position: relative; }
   .modal .x { position: absolute; top: 12px; right: 12px; background: var(--panel2); border: 0; border-radius: 999px; width: 36px; height: 36px; font-size: 18px; }
-  .detail { display: grid; grid-template-columns: minmax(130px, 230px) 1fr; gap: 22px; }
-  .detail h2 { font-size: 28px; padding-right: 40px; }
-  .detail .sub { color: var(--muted); margin: 6px 0 12px; }
-  .detail p { line-height: 1.55; }
   .kv { margin: 12px 0; font-size: 14px; }
   .kv b { display: block; color: var(--muted); font-weight: 600; margin-bottom: 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
-  @media (max-width: 620px) { .detail { grid-template-columns: 1fr; } .detail .poster { max-width: 200px; } }
+  .modal.fiche { padding: 0; overflow: hidden; }
+  .modal.fiche .x { z-index: 3; background: rgba(0,0,0,.45); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .fiche-head { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 280px; background: var(--panel2); }
+  .fiche-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .fiche-body { position: relative; z-index: 1; padding: 64px 28px 24px; }
+  .fiche-head h2 { font-size: 30px; line-height: 1.1; margin: 0 0 8px; color: #fff; padding-right: 40px; }
+  .fiche-head .sub { color: #d4d8e0; margin: 0; font-size: 15px; }
+  .fiche-head .sub .note { color: var(--accent); font-weight: 700; }
+  .fiche-head .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  .fiche-main { padding: 20px 22px 24px; }
+  .fiche-about { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; }
+  .fiche-about p { margin: 0; line-height: 1.55; }
+  @media (max-width: 700px) { .fiche-body { padding: 64px 16px 18px; } }
   .pl-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px;
     background: rgba(8,10,14,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
   .pl-box { width: min(94vw, 960px); }
@@ -228,7 +236,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-22 g";
+const APP_VERSION = "2026-12-22 h";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -350,6 +358,12 @@ document.addEventListener("error", e => {
   }
   if (t && t.tagName === "IMG" && t.closest && t.closest(".card.big")) t.remove();
   if (t && t.classList && t.classList.contains("hero-bg")) t.remove();
+  if (t && t.classList && t.classList.contains("fiche-bg")) t.remove();
+  if (t && t.classList && t.classList.contains("hero-logo") && t.closest && t.closest(".fiche-head")) {
+    const h = document.createElement("h2");
+    h.textContent = t.getAttribute("alt") || "";
+    t.replaceWith(h);
+  }
   if (t && t.classList && t.classList.contains("hero-logo")) {
     const h = document.createElement("h2");
     h.textContent = t.getAttribute("alt") || "";
@@ -608,8 +622,8 @@ function viewReglages() {
 
 /* ---------- Fiche film et formulaires ---------- */
 
-function openModal(html) {
-  $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
+function openModal(html, cls) {
+  $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal${cls ? " " + cls : ""}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
   document.body.style.overflow = "hidden";
 }
 function closeModal() { $("#modal").innerHTML = ""; document.body.style.overflow = ""; }
@@ -644,28 +658,43 @@ function openDetail(t) {
   if (!f) return;
   const logs = f.logs.map(l => `<div class="kv">${esc(fmtDate(l.date))}${l.porte ? " · " + esc(l.porte) : ""} · ${PEOPLE.map(p => typeof l[p[0]] === "number" ? esc(p[1]) + " " + l[p[0]] : "").filter(Boolean).join(", ") || "sans note"}${l.scene ? "<br><i>" + esc(l.scene) + "</i>" : ""}</div>`).join("");
   const aboHtml = f.abo.length ? f.abo.map(n => `<span class="b ${f.mine.some(m => SUBS.find(s => s[0] === m)[1].test(n)) ? "sub" : ""}">${esc(n)}</span>`).join(" ") : '<span class="muted">Aucune plateforme d\'abonnement</span>';
+  const pills = [f.genre, f.statut, f.horizon].map(x => String(x || "").trim()).filter(Boolean);
+  const titre = f.logo
+    ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}">`
+    : `<h2>${esc(f.titre)}</h2>`;
+  const meta = [f.annee, fmtMin(f.runtime)].filter(Boolean).join(" · ");
+  const sub = `${esc(meta)}${meta && f.noteFamille != null ? " · " : ""}${f.noteFamille != null ? `<span class="note">★ ${esc(fmtNote(f.noteFamille))}</span>` : ""}`;
+  const headActs = [];
+  if (f.statut !== "Vu en famille") headActs.push(`<button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`);
+  if (f.trailer) headActs.push(`<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`);
   const acts = [];
-  if (f.statut !== "Vu en famille") acts.push(`<button class="btn primary" data-act="logfor" data-t="${esc(f.titre)}">On le regarde</button>`);
   if (f.src === "ideas" || f.src === "wish") { if (f.src === "ideas") acts.push(`<button class="btn" data-act="promote" data-t="${esc(f.titre)}">Ajouter à la Watchlist</button><button class="btn danger" data-act="reject" data-t="${esc(f.titre)}">Écarter</button>`); }
   if (f.src === "watch") {
     if (f.statut === "Vu en famille") acts.push(`<button class="btn" data-act="status" data-s="À revoir" data-t="${esc(f.titre)}">À revoir</button><button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
     else if (f.statut === "À revoir") acts.push(`<button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
   }
-  if (f.trailer) acts.push(`<button class="btn" data-act="trailer" data-t="${esc(f.titre)}">Bande-annonce</button>`);
   acts.push(`<button class="btn small" data-act="fixposter" data-t="${esc(f.titre)}">Mauvaise affiche ?</button>`);
-  openModal(`<div class="detail">
-    ${poster(f)}
-    <div>
-      <h2>${esc(f.titre)}</h2>
-      <div class="sub">${esc(metaLine(f))}${f.horizon ? " · " + esc(f.horizon) : ""} · ${esc(f.statut)}${f.noteFamille != null ? " · note famille " + fmtNote(f.noteFamille) + "/5" : ""}</div>
-      ${f.synopsis ? `<p>${esc(f.synopsis)}</p>` : ""}
-      ${f.pourquoi ? `<div class="kv"><b>Pourquoi ce film</b>${esc(f.pourquoi)}</div>` : ""}
-      ${f.remarques ? `<div class="kv"><b>Remarques</b>${esc(f.remarques)}</div>` : ""}
-      <div class="kv"><b>En streaming (abonnement)</b>${aboHtml}</div>
-      ${f.loc.length ? `<div class="kv"><b>En location ou achat</b>${esc(f.loc.join(", "))}</div>` : ""}
-      ${logs ? `<div class="kv"><b>Nos séances</b></div>${logs}` : ""}
-      <div class="acts">${acts.join("")}</div>
-    </div></div>`);
+  openModal(`<div class="fiche-head">
+    ${f.fond ? `<img class="fiche-bg" src="${esc(f.fond)}" alt="" aria-hidden="true">` : ""}
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="fiche-body">
+      ${pills.length ? `<div class="hero-genres">${pills.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+      ${titre}
+      <div class="sub">${sub}</div>
+      <div class="acts">${headActs.join("")}</div>
+    </div>
+  </div>
+  <div class="fiche-main">
+    <div class="fiche-about">
+      ${poster(f)}
+      <div><div class="kv"><b>À propos</b></div>${f.synopsis ? `<p>${esc(f.synopsis)}</p>` : `<p class="muted">Pas de synopsis pour l'instant.</p>`}</div>
+    </div>
+    ${f.pourquoi ? `<div class="kv"><b>Pourquoi ce film</b>${esc(f.pourquoi)}</div>` : ""}
+    ${f.remarques ? `<div class="kv"><b>Remarques</b>${esc(f.remarques)}</div>` : ""}
+    <div class="kv"><b>Où le voir</b>${aboHtml}${f.loc.length ? `<div class="muted" style="margin-top:6px">En location ou achat : ${esc(f.loc.join(", "))}</div>` : ""}</div>
+    ${logs ? `<div class="kv"><b>Nos séances</b></div>${logs}` : ""}
+    <div class="acts">${acts.join("")}</div>
+  </div>`, "fiche");
 }
 
 const rate = { martin: 0, marion: 0, nina: 0, samuel: 0 };
