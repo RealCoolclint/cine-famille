@@ -47,16 +47,33 @@
   .pill { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 14px; color: var(--muted); }
   .pill.on { background: var(--text); color: #101216; border-color: var(--text); }
 
-  .hero { display: grid; grid-template-columns: minmax(180px, 320px) 1fr; gap: 28px; background: var(--panel);
-    border: 1px solid var(--line); border-radius: 20px; padding: 24px; margin-bottom: 26px; }
-  .hero .poster { width: 100%; }
-  .hero h2 { font-size: 34px; line-height: 1.1; margin-bottom: 6px; }
-  .hero .sub { color: var(--muted); margin-bottom: 14px; }
-  .hero p { line-height: 1.55; color: #d4d8e0; max-width: 62ch; }
-  .hero .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  .hero.spin .poster { filter: saturate(.7); }
+  .hero { position: relative; overflow: hidden; width: 100%; min-height: clamp(300px, 46vw, 480px);
+    background: var(--panel); border-radius: 20px; margin-bottom: 26px; }
+  .hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+    animation: heroFade .6s ease; }
+  @keyframes heroFade { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .hero-bg { animation: none; } }
+  .hero-shade { position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(to top, rgba(15,17,21,.95) 0%, rgba(15,17,21,.55) 45%, rgba(15,17,21,0) 100%),
+      linear-gradient(to right, rgba(15,17,21,.85) 0%, rgba(15,17,21,0) 65%); }
+  .hero-body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 28px; }
+  .hero h2 { font-size: 34px; line-height: 1.1; margin: 0 0 8px; cursor: pointer; color: #fff; }
+  .hero-logo { display: block; max-height: 110px; max-width: min(70%, 420px); width: auto; height: auto;
+    object-fit: contain; object-position: left bottom; margin: 0 0 10px; cursor: pointer; }
+  .hero .sub { color: #d4d8e0; margin: 0; font-size: 15px; }
+  .hero .sub .note { color: var(--accent); font-weight: 700; }
+  .hero .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
+  .hero .acts .play { background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; }
+  .hero .acts .play svg { width: 16px; height: 16px; display: block; }
+  .hero .acts .info { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+  .hero .acts .info svg { width: 20px; height: 20px; display: block; }
+  .hero.spin .hero-body { padding-bottom: 28px; }
   .empty { color: var(--muted); padding: 40px 10px; text-align: center; }
-  @media (max-width: 700px) { .hero { grid-template-columns: 1fr 1.4fr; gap: 14px; padding: 14px; } .hero h2 { font-size: 22px; } .hero p { display: none; } }
+  @media (max-width: 700px) { .hero { min-height: 300px; } .hero h2 { font-size: 24px; } .hero-body { padding: 16px; } }
 
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
   .card { background: none; border: 0; padding: 0; text-align: left; display: flex; flex-direction: column; justify-content: flex-start; align-self: start; width: 100%; }
@@ -155,7 +172,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-20 d";
+const APP_VERSION = "2026-12-22 a";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -232,7 +249,9 @@ function buildFilms() {
       cat: c, poster: c ? c.affiche : "", synopsis: c ? c.synopsis : "", annee: c ? c.annee : "",
       runtime: mins(o.duree) || (c ? Number(c.duree) || 0 : 0), abo, loc, mine, logs: lg,
       trailer: c && typeof c.trailer === "string" && /^[A-Za-z0-9_-]{6,20}$/.test(c.trailer) ? c.trailer : "",
-      trailerLang: c && typeof c.trailerLang === "string" && /^[a-z]{2,3}$/.test(c.trailerLang) ? c.trailerLang : ""
+      trailerLang: c && typeof c.trailerLang === "string" && /^[a-z]{2,3}$/.test(c.trailerLang) ? c.trailerLang : "",
+      fond: c && typeof c.fond === "string" && /^https:\/\/image\.tmdb\.org\/t\/p\/(w1280|w500)\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(c.fond) ? c.fond : "",
+      logo: c && typeof c.logo === "string" && /^https:\/\/image\.tmdb\.org\/t\/p\/(w1280|w500)\/[A-Za-z0-9_-]+\.(jpg|png)$/.test(c.logo) ? c.logo : ""
     }, o);
     f.noteFamille = avg(lg.map(l => typeof l.moyenne === "number" ? l.moyenne : null));
     f.derniere = lg.length ? lg[0].date : "";
@@ -272,6 +291,14 @@ document.addEventListener("error", e => {
     d.className = "poster ph"; d.style.setProperty("--h", t.dataset.h);
     d.innerHTML = "<span>" + esc(t.dataset.t) + "</span>";
     t.closest(".poster").replaceWith(d);
+  }
+  if (t && t.classList && t.classList.contains("hero-bg")) t.remove();
+  if (t && t.classList && t.classList.contains("hero-logo")) {
+    const h = document.createElement("h2");
+    h.textContent = t.getAttribute("alt") || "";
+    h.setAttribute("data-act", "open");
+    h.setAttribute("data-t", t.getAttribute("data-t") || t.getAttribute("alt") || "");
+    t.replaceWith(h);
   }
 }, true);
 
@@ -340,18 +367,22 @@ function heroHtml(f, spin) {
     return `<div class="empty">Aucun film ne correspond à ces filtres. Élargis les filtres ou ajoute des films.</div>`;
   }
   const plats = f.mine.length ? "Sur " + f.mine.join(", ") : f.cat ? (f.loc.length ? "En location ou achat" : "Pas en streaming en ce moment") : "Plateformes pas encore chargées";
+  const infos = [];
+  infos.push(esc(f.mine.length ? f.mine.join(", ") : plats));
+  if (f.noteFamille != null) infos.push(`<span class="note">★ ${esc(fmtNote(f.noteFamille))}</span>`);
+  if (f.annee) infos.push(esc(f.annee));
+  const titre = (!spin && f.logo)
+    ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}" data-act="open" data-t="${esc(f.titre)}">`
+    : `<h2 data-act="open" data-t="${esc(f.titre)}">${esc(f.titre)}</h2>`;
   return `<div class="hero${spin ? " spin" : ""}">
-    ${poster(f)}
-    <div>
-      <h2>${esc(f.titre)}</h2>
-      <div class="sub">${esc(metaLine(f))}${f.horizon ? " · " + esc(f.horizon) : ""}</div>
-      <div class="badges" style="margin:0 0 12px">${f.mine.map(n => `<span class="b sub">${esc(n)}</span>`).join("")}</div>
-      <p>${esc(f.synopsis || f.pourquoi || f.remarques || "")}</p>
-      <div class="muted" style="margin-top:10px;font-size:14px">${esc(plats)}</div>
+    ${!spin && f.fond ? `<img class="hero-bg" src="${esc(f.fond)}" alt="" aria-hidden="true">` : ""}
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-body">
+      ${titre}
+      <div class="sub">${infos.filter(Boolean).join(" · ")}</div>
       ${spin ? "" : `<div class="acts">
-        <button class="btn primary" data-act="open" data-t="${esc(f.titre)}">Voir la fiche</button>
-        <button class="btn" data-act="logfor" data-t="${esc(f.titre)}">On le regarde</button>
-        <button class="btn" data-act="pick">Un autre</button>
+        <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
+        <button class="btn info" data-act="open" data-t="${esc(f.titre)}" aria-label="Voir la fiche"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></button>
       </div>`}
     </div>
   </div>`;
