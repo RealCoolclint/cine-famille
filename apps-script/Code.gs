@@ -457,7 +457,7 @@ function refreshCatalogue_(max, force) {
   const failed = [];
   for (let i = 0; i < todo.length && done < max; i++) {
     try {
-      if (!upsertCatalogue_(todo[i])) {
+      if (!upsertCatalogue_(todo[i], known[todo[i]] && known[todo[i]].tmdb ? known[todo[i]].tmdb : undefined)) {
         failed.push(todo[i]);
         stubCatalogue_(todo[i]); // film introuvable : on le note pour ne pas le rechercher en boucle
       }
