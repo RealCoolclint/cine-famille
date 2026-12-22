@@ -135,9 +135,15 @@
   .kv b { display: block; color: var(--muted); font-weight: 600; margin-bottom: 4px; font-size: 12.5px; text-transform: uppercase; letter-spacing: .6px; }
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
   @media (max-width: 620px) { .detail { grid-template-columns: 1fr; } .detail .poster { max-width: 200px; } }
-  .trailer { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 8px; }
-  .trailer iframe { width: 100%; height: 100%; border: 0; }
-  #trailer:not(:empty) { margin-bottom: 16px; }
+  .pl-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(8,10,14,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .pl-box { width: min(94vw, 960px); }
+  .pl-view { aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+  .pl-view iframe { width: 100%; height: 100%; border: 0; }
+  .pl-x { position: fixed; top: 12px; right: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+    background: rgba(255,255,255,.18); color: #fff; font-size: 22px; z-index: 61; }
+  .pl-meta { margin-top: 10px; color: #d4d8e0; }
+  .pl-meta a { color: #d4d8e0; }
 
   .form { display: grid; gap: 12px; margin-top: 14px; }
   .who { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 8px; }
@@ -178,6 +184,7 @@
 <main id="app"><div class="spinner">Chargement…</div></main>
 <footer>Ce produit utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB. Les informations de disponibilité en streaming sont fournies par JustWatch. <span class="muted" id="ver"></span></footer>
 <div id="modal"></div>
+<div id="player"></div>
 <div id="toast"></div>
 <div id="wait"></div>
 <noscript>Cette page a besoin de JavaScript.</noscript>
@@ -189,7 +196,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-22 c";
+const APP_VERSION = "2026-12-22 d";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -428,7 +435,9 @@ function heroHtml(f, spin) {
       <div class="sub">${infos.filter(Boolean).join(" · ")}</div>
       ${spin ? "" : `<div class="acts">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
-        <button class="btn info" data-act="open" data-t="${esc(f.titre)}" aria-label="Voir la fiche"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></button>
+        ${f.trailer
+          ? `<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`
+          : `<button class="btn info" data-act="open" data-t="${esc(f.titre)}" aria-label="Voir la fiche"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></button>`}
       </div>`}
     </div>
   </div>`;
@@ -557,6 +566,30 @@ function openModal(html) {
 function closeModal() { $("#modal").innerHTML = ""; document.body.style.overflow = ""; }
 const byTitle = t => state.films.find(f => f.titre === t);
 
+function trailerEmbed(f) {
+  const cle = f.trailer;
+  const vo = f.trailerLang && f.trailerLang !== "fr";
+  const src = "https://www.youtube-nocookie.com/embed/" + cle + "?rel=0&modestbranding=1&playsinline=1&autoplay=1" + (vo ? "&cc_load_policy=1&cc_lang_pref=fr&hl=fr" : "");
+  let label = "";
+  if (f.trailerLang === "fr") label = "Version française";
+  else if (vo) {
+    let langue = f.trailerLang.toUpperCase();
+    try { langue = new Intl.DisplayNames(["fr"], { type: "language" }).of(f.trailerLang) || langue; } catch (e) { /* code déjà en majuscules */ }
+    label = "Version originale (" + langue + "), sous-titres français si YouTube les propose";
+  }
+  return { cle, src, label };
+}
+function openPlayer(f) {
+  if (!f || !f.trailer) return;
+  const t = trailerEmbed(f);
+  $("#player").innerHTML = `<div class="pl-overlay" data-act="plclose" role="dialog" aria-modal="true" aria-label="Bande-annonce"><button class="pl-x" data-act="plclose" aria-label="Fermer la bande-annonce">×</button><div class="pl-box"><div class="pl-view"><iframe src="${t.src}" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="pl-meta">${t.label ? `<span>${esc(t.label)}</span> · ` : ""}<a href="https://www.youtube.com/watch?v=${t.cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a></div></div></div>`;
+  document.body.style.overflow = "hidden";
+}
+function closePlayer() {
+  $("#player").innerHTML = "";
+  document.body.style.overflow = $("#modal").innerHTML ? "hidden" : "";
+}
+
 function openDetail(t) {
   const f = byTitle(t);
   if (!f) return;
@@ -571,7 +604,7 @@ function openDetail(t) {
   }
   if (f.trailer) acts.push(`<button class="btn" data-act="trailer" data-t="${esc(f.titre)}">Bande-annonce</button>`);
   acts.push(`<button class="btn small" data-act="fixposter" data-t="${esc(f.titre)}">Mauvaise affiche ?</button>`);
-  openModal(`<div id="trailer"></div><div class="detail">
+  openModal(`<div class="detail">
     ${poster(f)}
     <div>
       <h2>${esc(f.titre)}</h2>
@@ -650,23 +683,10 @@ async function act(name, el) {
     case "open": openDetail(d.t); break;
     case "trailer": {
       const f = byTitle(d.t);
-      const box = $("#trailer");
-      if (!f || !box) break;
-      if (box.innerHTML) { box.innerHTML = ""; break; }
-      if (!f.trailer) break;
-      const cle = f.trailer;
-      const vo = f.trailerLang && f.trailerLang !== "fr";
-      const src = "https://www.youtube-nocookie.com/embed/" + cle + "?rel=0&modestbranding=1&playsinline=1&autoplay=1" + (vo ? "&cc_load_policy=1&cc_lang_pref=fr&hl=fr" : "");
-      let label = "";
-      if (f.trailerLang === "fr") label = "Version française";
-      else if (vo) {
-        let langue = f.trailerLang.toUpperCase();
-        try { langue = new Intl.DisplayNames(["fr"], { type: "language" }).of(f.trailerLang) || langue; } catch (e) { /* code déjà en majuscules */ }
-        label = "Version originale (" + langue + "), sous-titres français si YouTube les propose";
-      }
-      box.innerHTML = `<div class="trailer"><iframe src="${src}" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>${label ? `<span class="muted">${esc(label)}</span> · ` : ""}<a class="muted" href="https://www.youtube.com/watch?v=${cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a>`;
+      if (f && f.trailer) openPlayer(f);
       break;
     }
+    case "plclose": if (el === event.target || (el.classList && el.classList.contains("pl-x"))) closePlayer(); break;
     case "close": closeModal(); break;
     case "overlay": if (el === event.target) closeModal(); break;
     case "cstat": state.cat.statut = d.v; render(); break;
@@ -773,7 +793,7 @@ document.addEventListener("click", e => {
   window.event = e;
   act(t.dataset.act, t);
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) closeModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) { if ($("#player").innerHTML) closePlayer(); else closeModal(); } });
 document.addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.f) {
