@@ -168,6 +168,51 @@
   .fiche-about { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: start; }
   .fiche-about p { margin: 0; line-height: 1.55; }
   @media (max-width: 700px) { .fiche-body { padding: 64px 16px 18px; } }
+  .overlay.ov-tel { padding: 0; background: #0b0a09; display: block; }
+  .modal.fiche-tel { width: 100%; max-width: none; min-height: 100dvh; border: 0; border-radius: 0; background: #0b0a09;
+    color: #f3efe8; font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: visible; padding: 0; }
+  .modal.fiche-tel .x { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 14px; right: auto;
+    width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.35); color: #f3efe8; font-size: 28px;
+    font-weight: 300; line-height: 44px; padding: 0; z-index: 4; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .modal.fiche-tel .ft-head { min-height: 0; background: #0b0a09; display: block; position: relative; }
+  .modal.fiche-tel .ft-nue { height: 78vh; height: 78svh; min-height: 520px; }
+  .modal.fiche-tel .ft-nue .fiche-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .modal.fiche-tel .ft-nue::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
+    background: linear-gradient(to top, #0b0a09, rgba(11,10,9,0)); pointer-events: none; }
+  .modal.fiche-tel .ft-nue .ft-intro { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; text-align: center; padding: 24px 20px 28px; }
+  .modal.fiche-tel .ft-poster .fiche-bg { position: static; width: 100%; height: auto; aspect-ratio: 2 / 3;
+    object-fit: contain; display: block;
+    -webkit-mask-image: linear-gradient(to bottom, #0b0a09 calc(100% - 70px), rgba(11,10,9,0));
+    mask-image: linear-gradient(to bottom, #0b0a09 calc(100% - 70px), rgba(11,10,9,0)); }
+  .modal.fiche-tel .ft-poster .ft-intro { display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 8px 20px 20px; }
+  .modal.fiche-tel .ft-poster h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+  .modal.fiche-tel .ft-noimg { min-height: 46vh; display: flex; flex-direction: column; justify-content: flex-end; }
+  .modal.fiche-tel .ft-noimg .ft-intro { display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 24px 20px 28px; }
+  .modal.fiche-tel .ft-head h2 { margin: 0 0 10px; padding: 0; color: #f3efe8; font-size: 36px; line-height: 1.1; text-align: center; }
+  .modal.fiche-tel .ft-noimg h2 { font-size: 42px; line-height: 1.05; }
+  .modal.fiche-tel .hero-logo { display: block; max-width: min(82%, 320px); max-height: 140px; width: auto; height: auto;
+    object-fit: contain; object-position: center; margin: 0 auto 12px; }
+  .modal.fiche-tel .ft-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 0 0 18px;
+    font-size: 14px; color: #f3efe8; }
+  .modal.fiche-tel .ft-play { height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #f3efe8;
+    color: #0b0a09; display: inline-flex; align-items: center; gap: 8px; font: inherit; }
+  .modal.fiche-tel .ft-play svg { width: 16px; height: 16px; display: block; }
+  .modal.fiche-tel .ft-main { padding: 16px 32px calc(16px + env(safe-area-inset-bottom)); }
+  .modal.fiche-tel .ft-syn { margin: 0 0 18px; font-size: 17px; line-height: 1.6; color: #d8d3ca; }
+  .modal.fiche-tel .ft-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+    padding: 14px 0; border-top: 1px solid #23211e; }
+  .modal.fiche-tel .ft-row > span:first-child { color: #8f8980; font-size: 14px; flex: none; }
+  .modal.fiche-tel .ft-row > span:last-child { text-align: right; }
+  .modal.fiche-tel .ft-mine { color: #f3efe8; }
+  .modal.fiche-tel .ft-other { color: #8f8980; }
+  .modal.fiche-tel .ft-seance { padding: 10px 0; border-top: 1px solid #23211e; font-size: 15px; color: #d8d3ca; }
+  .modal.fiche-tel .ft-main button { display: block; width: 100%; min-height: 44px; padding: 10px 0; border: 0;
+    background: transparent; color: #f3efe8; text-align: left; font: inherit; }
   .pl-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 16px;
     background: rgba(8,10,14,.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
   .pl-box { width: min(94vw, 960px); }
@@ -354,7 +399,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-23 c";
+const APP_VERSION = "2026-12-23 d";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -484,7 +529,14 @@ document.addEventListener("error", e => {
     (pic || t).remove();
     if (hero) { hero.classList.remove("hero-nue", "hero-poster"); hero.classList.add("hero-noimg"); }
   }
-  if (t && t.classList && t.classList.contains("fiche-bg")) t.remove();
+  if (t && t.classList && t.classList.contains("fiche-bg")) {
+    const head = t.closest && t.closest(".ft-head");
+    if (head) {
+      head.classList.remove("ft-nue", "ft-poster");
+      head.classList.add("ft-noimg");
+    }
+    t.remove();
+  }
   if (t && t.classList && t.classList.contains("hero-logo") && t.closest && t.closest(".fiche-head")) {
     const h = document.createElement("h2");
     h.textContent = t.getAttribute("alt") || "";
@@ -1177,6 +1229,10 @@ function viewReglages() {
 
 function openModal(html, cls) {
   $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal${cls ? " " + cls : ""}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
+  if (cls && String(cls).indexOf("fiche-tel") >= 0) {
+    const ov = $("#modal .overlay");
+    if (ov) ov.classList.add("ov-tel");
+  }
   lockScroll();
 }
 function closeModal() { $("#modal").innerHTML = ""; lockScroll(); }
@@ -1227,6 +1283,7 @@ function openDetail(t) {
     else if (f.statut === "À revoir") acts.push(`<button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
   }
   acts.push(`<button class="btn small" data-act="fixposter" data-t="${esc(f.titre)}">Mauvaise affiche ?</button>`);
+  if (isPortrait()) { openDetailPhone(f); return; }
   openModal(`<div class="fiche-head">
     ${f.fond ? `<img class="fiche-bg" src="${esc(f.fond)}" alt="" aria-hidden="true">` : ""}
     <div class="hero-shade" aria-hidden="true"></div>
@@ -1248,6 +1305,58 @@ function openDetail(t) {
     ${logs ? `<div class="kv"><b>Nos séances</b></div>${logs}` : ""}
     <div class="acts">${acts.join("")}</div>
   </div>`, "fiche");
+}
+
+function detailActList(f) {
+  const items = [];
+  if (f.src === "ideas" || f.src === "wish") {
+    if (f.src === "ideas") items.push({ act: "promote", label: "Ajouter à la Watchlist" }, { act: "reject", label: "Écarter" });
+  }
+  if (f.src === "watch") {
+    if (f.statut === "Vu en famille") items.push({ act: "status", s: "À revoir", label: "À revoir" }, { act: "status", s: "À voir", label: "Remettre à voir" });
+    else if (f.statut === "À revoir") items.push({ act: "status", s: "À voir", label: "Remettre à voir" });
+  }
+  items.push({ act: "fixposter", label: "Mauvaise affiche ?" });
+  return items;
+}
+function openDetailPhone(f) {
+  const kind = swipeKind(f);
+  const src = swipeSrc(f);
+  const meta = [f.annee, fmtMin(f.runtime), f.mine.join(", ")].map(x => String(x || "").trim()).filter(Boolean);
+  const titre = kind === "nue" && f.logo
+    ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}">`
+    : `<h2>${esc(f.titre)}</h2>`;
+  const play = f.statut !== "Vu en famille"
+    ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`
+    : "";
+  const row = (label, value) => value ? `<div class="ft-row"><span>${esc(label)}</span><span>${value}</span></div>` : "";
+  const abo = f.abo.length
+    ? f.abo.map(n => `<span class="${f.mine.some(m => SUBS.find(s => s[0] === m)[1].test(n)) ? "ft-mine" : "ft-other"}">${esc(n)}</span>`).join(", ")
+    : esc("Aucune plateforme d'abonnement");
+  const logs = f.logs.map(l => `<div class="ft-seance">${esc(fmtDate(l.date))}${l.porte ? " · " + esc(l.porte) : ""} · ${PEOPLE.map(p => typeof l[p[0]] === "number" ? esc(p[1]) + " " + l[p[0]] : "").filter(Boolean).join(", ") || "sans note"}${l.scene ? "<br><i>" + esc(l.scene) + "</i>" : ""}</div>`).join("");
+  const acts = detailActList(f).map(a => `<button type="button" data-act="${a.act}" data-t="${esc(f.titre)}"${a.s ? ` data-s="${esc(a.s)}"` : ""}>${esc(a.label)}</button>`).join("");
+  openModal(`<div class="fiche-head ft-head ft-${kind}">
+    ${kind !== "noimg" && src ? `<img class="fiche-bg" src="${esc(src)}" alt="">` : ""}
+    <div class="ft-intro">
+      ${titre}
+      ${meta.length ? `<div class="ft-meta">${meta.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
+      ${play}
+    </div>
+  </div>
+  <div class="ft-main">
+    <p class="ft-syn">${f.synopsis ? esc(f.synopsis) : "Pas de synopsis pour l'instant."}</p>
+    ${f.trailer ? `<button type="button" data-act="trailer" data-t="${esc(f.titre)}">Voir la bande-annonce</button>` : ""}
+    ${row("Genre", f.genre ? esc(f.genre) : "")}
+    ${row("Pourquoi ce film", f.pourquoi ? esc(f.pourquoi) : "")}
+    ${row("Remarques", f.remarques ? esc(f.remarques) : "")}
+    ${row("Où le voir", abo)}
+    ${row("En location", f.loc.length ? esc(f.loc.join(", ")) : "")}
+    ${row("Horizon", f.horizon ? esc(f.horizon) : "")}
+    ${row("Statut", f.statut ? esc(f.statut) : "")}
+    ${row("Note de la famille", f.noteFamille != null ? esc(fmtNote(f.noteFamille)) : "")}
+    ${logs ? `<div class="ft-row"><span>Nos séances</span><span></span></div>${logs}` : ""}
+    ${acts}
+  </div>`, "fiche fiche-tel");
 }
 
 const rate = { martin: 0, marion: 0, nina: 0, samuel: 0 };
