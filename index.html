@@ -172,6 +172,14 @@
   .modal.fiche-tel { width: 100%; max-width: none; min-height: 100dvh; border: 0; border-radius: 0; background: #0b0a09;
     color: #f3efe8; font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     overflow: visible; padding: 0; }
+  .modal.fiche-tel::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 3; pointer-events: none;
+    height: calc(env(safe-area-inset-top, 0px) + 88px);
+    background: linear-gradient(to bottom, #0b0a09 0, #0b0a09 calc(env(safe-area-inset-top, 0px) + 56px), rgba(11,10,9,0) 100%);
+    opacity: 0; transition: opacity .25s ease;
+  }
+  .overlay.ov-tel.ft-scrolled .modal.fiche-tel::before { opacity: 1; }
+  .overlay.ov-tel.ft-scrolled .modal.fiche-tel .x { background: transparent; }
   .modal.fiche-tel .x { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 14px; right: auto;
     width: 44px; height: 44px; border-radius: 50%; background: rgba(0,0,0,.35); color: #f3efe8; font-size: 28px;
     font-weight: 300; line-height: 44px; padding: 0; z-index: 4; backdrop-filter: none; -webkit-backdrop-filter: none; }
@@ -399,7 +407,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-23 d";
+const APP_VERSION = "2026-12-23 e";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -1231,7 +1239,10 @@ function openModal(html, cls) {
   $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal${cls ? " " + cls : ""}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
   if (cls && String(cls).indexOf("fiche-tel") >= 0) {
     const ov = $("#modal .overlay");
-    if (ov) ov.classList.add("ov-tel");
+    if (ov) {
+      ov.classList.add("ov-tel");
+      ov.addEventListener("scroll", () => { ov.classList.toggle("ft-scrolled", ov.scrollTop > 40); }, { passive: true });
+    }
   }
   lockScroll();
 }
