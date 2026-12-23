@@ -299,10 +299,10 @@
     body.accueil .hero.swipe .sw-metas { position: relative; width: 100%; min-height: 22px; }
     body.accueil .hero.swipe .sw-meta { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-wrap: wrap;
       justify-content: center; gap: 14px; color: #f3efe8; font-size: 15px; font-weight: 600; }
-    body.accueil .hero.swipe .sw-title.poster .hero-logo,
-    body.accueil .hero.swipe .sw-title.poster h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    body.accueil .hero.swipe .sw-title.k-poster .hero-logo,
+    body.accueil .hero.swipe .sw-title.k-poster h2 { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
       overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-    body.accueil .hero.swipe .sw-title.noimg h2 { font-size: 42px; line-height: 1.05; }
+    body.accueil .hero.swipe .sw-title.k-noimg h2 { font-size: 42px; line-height: 1.05; }
     @media (display-mode: standalone) {
       body.accueil .hero { height: 100lvh; min-height: 100lvh; }
       body.accueil #hero > .empty { min-height: 100lvh; }
@@ -341,7 +341,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-23 a";
+const APP_VERSION = "2026-12-23 b";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -792,7 +792,7 @@ function swipeEnsureTitle(pos) {
   if (!box || !f) return null;
   const el = document.createElement("div");
   const kind = swipeKind(f);
-  el.className = "sw-title " + kind;
+  el.className = "sw-title k-" + kind;
   el.dataset.pos = String(pos);
   if (kind !== "poster" && f.logo && kind !== "noimg") {
     el.innerHTML = `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}" data-act="open" data-t="${esc(f.titre)}" draggable="false">`;
@@ -872,7 +872,7 @@ function swipePaint() {
     const op = swipeSoft(1 - Math.abs(d) * 1.55);
     el.style.opacity = String(op);
     el.style.transform = "translateX(" + (d * 150) + "px)";
-    if (op > 0.02 && !el.classList.contains("poster")) hasTitle = true;
+    if (op > 0.02 && !el.classList.contains("k-poster")) hasTitle = true;
     el.setAttribute("aria-hidden", Math.abs(d) > 0.5 ? "true" : "false");
   }
   swipeDropFar(swipe.titles, keepT);
