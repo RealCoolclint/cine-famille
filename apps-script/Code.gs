@@ -83,6 +83,7 @@ function handle_(b) {
     case 'addFilm': return addFilm_(b);
     case 'addWish': return addWish_(b);
     case 'logViewing': return logViewing_(b);
+    case 'markSeen': return markSeen_(b);
     case 'searchTmdb': return searchTmdb_(b.q);
     case 'setCatalogue': return setCatalogue_(b.titre, b.tmdbId);
     case 'refreshCatalogue': return refreshCatalogue_(b.max || 30, !!b.force);
@@ -163,12 +164,23 @@ function findRow_(key, titre, field) {
 }
 
 function setStatus_(titre, statut) {
-  const ok = ['À voir', 'Vu en famille', 'À revoir'];
+  const ok = ['À voir', 'Vu en famille', 'À revoir', 'Vu'];
   if (ok.indexOf(statut) < 0) throw new Error('Statut inconnu : ' + statut);
   const f = findRow_('watch', titre);
   if (f.row < 0) throw new Error('Film introuvable dans la Watchlist : ' + titre);
-  f.sh.getRange(f.row, FIELDS.watch.indexOf('statut') + 1).setValue(statut);
+  const cell = f.sh.getRange(f.row, FIELDS.watch.indexOf('statut') + 1);
+  cell.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(ok, true).setAllowInvalid(false).build());
+  cell.setValue(statut);
   return { titre: titre, statut: statut };
+}
+
+function markSeen_(b) {
+  if (!b.titre) throw new Error('Titre manquant');
+  if (findRow_('watch', b.titre).row < 0) {
+    if (findRow_('ideas', b.titre).row > 0) promoteIdea_(b.titre);
+    else addFilmRow_({ titre: b.titre, genre: b.genre, duree: b.duree, horizon: b.horizon || 'Maintenant', statut: 'À voir' });
+  }
+  return setStatus_(b.titre, 'Vu');
 }
 
 function setIdeaVerdict_(titre, verdict) {
