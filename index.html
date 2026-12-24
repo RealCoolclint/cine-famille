@@ -454,7 +454,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 d";
+const APP_VERSION = "2026-12-24 e";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -1323,26 +1323,98 @@ function viewReglages() {
 
 /* ---------- Fiche film et formulaires ---------- */
 
-const murBallet = { from: "", lock: false, timer: 0 };
-function murBalletArm(ms) {
+const murBallet = {
+  from: "", lock: false, timer: 0, raf: 0, last: 0, start: 0, dir: 0,
+  angle: 100, d: 0, ov: 0, bg: 0, ti: 0, me: 0, mn: 0,
+  ovEl: null, bgEl: null, tiEl: null, meEls: [], mnEl: null, headEl: null
+};
+function murBalletStop() {
+  if (murBallet.raf) { cancelAnimationFrame(murBallet.raf); murBallet.raf = 0; }
+}
+function murBalletUnlock() {
+  murBallet.lock = false;
+  if (murBallet.timer) { clearTimeout(murBallet.timer); murBallet.timer = 0; }
+}
+function murBalletArm(ms, done) {
   murBallet.lock = true;
   if (murBallet.timer) clearTimeout(murBallet.timer);
-  murBallet.timer = setTimeout(() => { murBallet.lock = false; murBallet.timer = 0; }, ms);
+  murBallet.timer = setTimeout(() => {
+    murBallet.timer = 0;
+    murBallet.lock = false;
+    if (done) done();
+  }, ms);
 }
-function murBalletClearStyles(ov, intro) {
-  if (ov) { ov.style.clipPath = ""; ov.style.transition = ""; ov.style.opacity = ""; }
-  if (intro) { intro.style.opacity = ""; intro.style.transform = ""; intro.style.transition = ""; }
+function murBalletBind(ov) {
+  murBallet.ovEl = ov;
+  murBallet.bgEl = ov.querySelector(".fiche-bg");
+  murBallet.headEl = ov.querySelector(".ft-head");
+  murBallet.tiEl = ov.querySelector(".ft-intro h2, .ft-intro .hero-logo");
+  murBallet.meEls = Array.from(ov.querySelectorAll(".ft-intro .ft-meta, .ft-intro .ft-pair"));
+  murBallet.mnEl = ov.querySelector(".ft-main");
+  if (murBallet.headEl) murBallet.headEl.style.overflow = "hidden";
 }
-function murClipInset(r) {
-  return "inset(" + r.top + "px " + (window.innerWidth - r.right) + "px " + (window.innerHeight - r.bottom) + "px " + r.left + "px)";
+function murBalletClearStyles() {
+  const ov = murBallet.ovEl;
+  if (ov) { ov.style.opacity = ""; ov.style.maskImage = ""; ov.style.webkitMaskImage = ""; }
+  const els = [murBallet.bgEl, murBallet.tiEl, murBallet.mnEl].concat(murBallet.meEls);
+  els.forEach(el => { if (el) { el.style.opacity = ""; el.style.transform = ""; } });
+  if (murBallet.headEl) murBallet.headEl.style.overflow = "";
 }
-function murTileByTitle(titre) {
-  const tiles = document.querySelectorAll("#grid .mur-tile");
-  for (let i = 0; i < tiles.length; i++) if (tiles[i].dataset.t === titre) return tiles[i];
-  return null;
+function murBalletLayer(el, p) {
+  if (!el) return;
+  el.style.opacity = String(swipeSoft(p));
+  el.style.transform = "translateY(" + ((1 - p) * 14) + "px)";
 }
-function murTileOnScreen(r) {
-  return r && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+function murBalletPaint() {
+  const ov = murBallet.ovEl;
+  if (!ov) return;
+  const p = murBallet.ov;
+  ov.style.opacity = String(swipeSoft(p * 1.35));
+  if (p < 0.999) {
+    const E = (1 - p) * 190 - 90;
+    const mask = "linear-gradient(" + murBallet.angle + "deg, transparent " + E + "%, #000 " + (E + 90) + "%)";
+    ov.style.maskImage = mask;
+    ov.style.webkitMaskImage = mask;
+  } else {
+    ov.style.maskImage = "";
+    ov.style.webkitMaskImage = "";
+  }
+  if (murBallet.bgEl) {
+    const q = murBallet.bg;
+    murBallet.bgEl.style.transform = "translateX(" + (murBallet.d * (1 - q)) + "px) scale(" + (1 + 0.09 * (1 - q)) + ")";
+  }
+  murBalletLayer(murBallet.tiEl, murBallet.ti);
+  murBallet.meEls.forEach(el => murBalletLayer(el, murBallet.me));
+  murBalletLayer(murBallet.mnEl, murBallet.mn);
+}
+function murBalletTick(now) {
+  murBallet.raf = 0;
+  if (!murBallet.ovEl || !murBallet.ovEl.isConnected) return;
+  const dt = Math.min(0.05, Math.max(0, (now - murBallet.last) / 1000));
+  murBallet.last = now;
+  const ease = (v, cible, tau) => v + (cible - v) * (1 - Math.exp(-dt / tau));
+  const opening = murBallet.dir > 0;
+  const cible = opening ? 1 : 0;
+  const elapsed = now - murBallet.start;
+  murBallet.ov = ease(murBallet.ov, cible, opening ? 0.30 : 0.16);
+  murBallet.bg = ease(murBallet.bg, cible, opening ? 0.42 : 0.16);
+  if (!opening || elapsed >= 120) murBallet.ti = ease(murBallet.ti, cible, opening ? 0.24 : 0.08);
+  if (!opening || elapsed >= 200) murBallet.me = ease(murBallet.me, cible, opening ? 0.34 : 0.08);
+  if (!opening || elapsed >= 260) murBallet.mn = ease(murBallet.mn, cible, opening ? 0.34 : 0.08);
+  murBalletPaint();
+  if (opening && murBallet.ov > 0.95) murBalletUnlock();
+  if (!opening && murBallet.ov < 0.01) { closeModal(); return; }
+  if (opening) {
+    const done = Math.abs(murBallet.ov - 1) < 0.001 && Math.abs(murBallet.bg - 1) < 0.001
+      && Math.abs(murBallet.ti - 1) < 0.001 && Math.abs(murBallet.me - 1) < 0.001 && Math.abs(murBallet.mn - 1) < 0.001;
+    if (done) {
+      murBallet.ov = murBallet.bg = murBallet.ti = murBallet.me = murBallet.mn = 1;
+      murBalletClearStyles();
+      murBalletUnlock();
+      return;
+    }
+  }
+  murBallet.raf = requestAnimationFrame(murBalletTick);
 }
 function murWaitBg(ov) {
   const img = ov && ov.querySelector(".fiche-bg");
@@ -1352,10 +1424,8 @@ function murWaitBg(ov) {
     new Promise(resolve => setTimeout(resolve, 250))
   ]);
 }
-function murNextPaint() {
-  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-}
 function openModal(html, cls) {
+  murBalletStop();
   murBallet.from = "";
   $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal${cls ? " " + cls : ""}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
   if (cls && String(cls).indexOf("fiche-tel") >= 0) {
@@ -1367,63 +1437,50 @@ function openModal(html, cls) {
   }
   lockScroll();
 }
-function closeModal() { murBallet.from = ""; $("#modal").innerHTML = ""; lockScroll(); }
+function closeModal() {
+  murBalletStop();
+  murBallet.from = "";
+  murBalletUnlock();
+  $("#modal").innerHTML = "";
+  lockScroll();
+}
 async function openFromMur(titre, tile) {
   const rect = tile.getBoundingClientRect();
-  murBalletArm(1200);
+  const cx = (rect.left + rect.right) / 2;
+  const third = window.innerWidth / 3;
+  murBallet.angle = cx < third ? 260 : 100;
+  murBallet.d = cx < third ? -16 : (cx > third * 2 ? 16 : 0);
+  murBalletArm(2800, () => {
+    if (murBallet.dir > 0 && murBallet.ovEl && murBallet.ovEl.isConnected) {
+      murBalletStop();
+      murBallet.ov = murBallet.bg = murBallet.ti = murBallet.me = murBallet.mn = 1;
+      murBalletClearStyles();
+    }
+  });
   openDetail(titre);
   const ov = $("#modal .overlay.ov-tel");
-  const intro = ov && ov.querySelector(".ft-intro");
-  if (!ov) { murBallet.lock = false; return; }
+  if (!ov) { murBalletUnlock(); return; }
   murBallet.from = titre;
-  ov.style.transition = "none";
-  ov.style.clipPath = murClipInset(rect);
-  if (intro) {
-    intro.style.transition = "none";
-    intro.style.opacity = "0";
-    intro.style.transform = "translateY(24px)";
-  }
-  await Promise.all([murWaitBg(ov), murNextPaint()]);
+  murBalletBind(ov);
+  murBallet.ov = murBallet.bg = murBallet.ti = murBallet.me = murBallet.mn = 0;
+  ov.style.opacity = "0";
+  await murWaitBg(ov);
   if (!$("#modal .overlay.ov-tel") || murBallet.from !== titre) return;
-  ov.style.transition = "clip-path .6s cubic-bezier(.2,.8,.2,1)";
-  ov.style.clipPath = "inset(0px 0px 0px 0px)";
-  if (intro) {
-    intro.style.transition = "opacity .45s cubic-bezier(.2,.8,.2,1) .22s, transform .6s cubic-bezier(.2,.8,.2,1) .22s";
-    intro.style.opacity = "1";
-    intro.style.transform = "translateY(0)";
-  }
-  murBalletArm(860);
-  setTimeout(() => {
-    if ($("#modal .overlay.ov-tel") === ov) murBalletClearStyles(ov, intro);
-  }, 860);
+  murBallet.dir = 1;
+  murBallet.start = murBallet.last = performance.now();
+  murBalletPaint();
+  murBallet.raf = requestAnimationFrame(murBalletTick);
 }
 function closeFromMur() {
   if (murBallet.lock) return;
-  const titre = murBallet.from;
   const ov = $("#modal .overlay.ov-tel");
-  if (!titre || !ov || !isPortrait() || swipeReduce()) { closeModal(); return; }
-  const intro = ov.querySelector(".ft-intro");
-  const tile = murTileByTitle(titre);
-  const rect = tile ? tile.getBoundingClientRect() : null;
-  murBallet.from = "";
-  if (!murTileOnScreen(rect)) {
-    murBalletArm(280);
-    ov.style.transition = "opacity .25s";
-    ov.style.opacity = "0";
-    setTimeout(() => closeModal(), 250);
-    return;
-  }
-  murBalletArm(530);
-  ov.style.transition = "none";
-  ov.style.clipPath = "inset(0px 0px 0px 0px)";
-  ov.offsetWidth;
-  if (intro) {
-    intro.style.transition = "opacity .15s";
-    intro.style.opacity = "0";
-  }
-  ov.style.transition = "clip-path .5s cubic-bezier(.4,0,.2,1)";
-  ov.style.clipPath = murClipInset(rect);
-  setTimeout(() => closeModal(), 500);
+  if (!murBallet.from || !ov || !isPortrait() || swipeReduce()) { closeModal(); return; }
+  murBalletStop();
+  murBalletBind(ov);
+  murBalletArm(1800, () => { if ($("#modal .overlay.ov-tel")) closeModal(); });
+  murBallet.dir = -1;
+  murBallet.start = murBallet.last = performance.now();
+  murBallet.raf = requestAnimationFrame(murBalletTick);
 }
 const byTitle = t => state.films.find(f => f.titre === t);
 
@@ -1442,7 +1499,6 @@ function trailerEmbed(f) {
 }
 function openPlayer(f) {
   if (!f || !f.trailer) return;
-  murBallet.from = "";
   const t = trailerEmbed(f);
   $("#player").innerHTML = `<div class="pl-overlay" data-act="plclose" role="dialog" aria-modal="true" aria-label="Bande-annonce"><button class="pl-x" data-act="plclose" aria-label="Fermer la bande-annonce">×</button><div class="pl-box"><div class="pl-view"><iframe src="${t.src}" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="pl-meta">${t.label ? `<span>${esc(t.label)}</span> · ` : ""}<a href="https://www.youtube.com/watch?v=${t.cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a></div></div></div>`;
   lockScroll();
