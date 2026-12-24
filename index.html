@@ -217,14 +217,28 @@
     object-fit: contain; object-position: center; margin: 0 auto 12px; }
   .modal.fiche-tel .ft-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 0 0 18px;
     font-size: 14px; color: #f3efe8; }
-  .modal.fiche-tel .ft-play { height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #f3efe8;
-    color: #0b0a09; display: inline-flex; align-items: center; gap: 8px; font: inherit; }
-  .modal.fiche-tel .ft-pair { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; }
-  .modal.fiche-tel .dejavu { height: 52px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 600; }
+  .modal.fiche-tel .ft-play { height: 52px; padding: 0 6px; border: 0; border-radius: 999px; background: #f3efe8;
+    color: #0b0a09; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit;
+    width: 100%; min-width: 0; white-space: nowrap; }
+  .modal.fiche-tel .ft-pair { display: grid; grid-template-columns: minmax(0,1fr) 52px minmax(0,1fr); gap: 8px;
+    align-items: center; width: calc(100% + 12px); margin-left: -6px; margin-right: -6px; }
+  .modal.fiche-tel .ft-pair .ft-play { grid-column: 1; }
+  .modal.fiche-tel .ft-pair .ft-trailer { grid-column: 2; }
+  .modal.fiche-tel .ft-pair .dejavu { grid-column: 3; }
+  .modal.fiche-tel .ft-pair.no-trail { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .modal.fiche-tel .ft-pair.no-trail .dejavu { grid-column: 2; }
+  .modal.fiche-tel .ft-pair.ft-stack { display: flex; flex-direction: column; align-items: center; gap: 10px;
+    width: auto; margin-left: 0; margin-right: 0; }
+  .modal.fiche-tel .ft-pair.ft-stack .ft-play { width: auto; padding: 0 22px; }
+  .modal.fiche-tel .ft-pair.ft-solo { display: flex; justify-content: center; width: auto; margin-left: 0; margin-right: 0; }
+  .modal.fiche-tel .ft-pair.ft-solo .ft-play { width: auto; padding: 0 22px; }
+  .modal.fiche-tel .dejavu { height: 52px; padding: 0 6px; border-radius: 999px; font: inherit; font-weight: 600;
+    width: 100%; min-width: 0; white-space: nowrap; }
   .modal.fiche-tel .ft-trailer { width: 52px; height: 52px; flex: none; border: 0; border-radius: 50%;
     background: rgba(243,239,232,.14); color: #f3efe8; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-  .modal.fiche-tel .ft-trailer svg { width: 20px; height: 20px; display: block; }
+  .modal.fiche-tel .ft-trailer svg { width: 22px; height: 22px; display: block; }
   .modal.fiche-tel .ft-play svg { width: 16px; height: 16px; display: block; }
+  @media (max-width: 369px) { .modal.fiche-tel .ft-play svg { display: none; } }
   .modal.fiche-tel .ft-main { padding: 16px 32px calc(16px + env(safe-area-inset-bottom)); }
   .modal.fiche-tel .ft-syn { margin: 0 0 18px; font-size: 17px; line-height: 1.6; color: #d8d3ca; }
   .modal.fiche-tel .ft-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
@@ -343,18 +357,21 @@
     body.accueil .hero-genres, body.accueil .hero .sub { display: none; }
     body.accueil .hero-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0;
       color: #f3efe8; font-size: 15px; font-weight: 600; }
-    body.accueil .hero .acts { justify-content: center; margin-top: 18px; flex-wrap: nowrap; gap: 10px; }
-    body.accueil .hero .acts .play { background: #f3efe8; color: #0b0a09; height: 52px; padding: 0 22px;
-      border-radius: 999px; backdrop-filter: none; -webkit-backdrop-filter: none; }
-    body.accueil .hero .acts .dejavu { height: 52px; padding: 0 18px; border-radius: 999px; }
-    body.accueil .hero .acts .info { width: 52px; height: 52px; flex: none; border: 0; border-radius: 50%;
+    body.accueil .hero .acts { display: grid; grid-template-columns: minmax(0,1fr) 52px minmax(0,1fr); gap: 8px;
+      align-items: center; margin-top: 18px; width: calc(100% + 12px); margin-left: -6px; margin-right: -6px; }
+    body.accueil .hero .acts .play { grid-column: 1; background: #f3efe8; color: #0b0a09; height: 52px; padding: 0 6px;
+      border-radius: 999px; backdrop-filter: none; -webkit-backdrop-filter: none; width: 100%; min-width: 0;
+      justify-content: center; white-space: nowrap; }
+    body.accueil .hero .acts .info { grid-column: 2; width: 52px; height: 52px; flex: none; border: 0; border-radius: 50%;
       background: rgba(243,239,232,.14); color: #f3efe8; backdrop-filter: none; -webkit-backdrop-filter: none;
       display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    body.accueil .hero .acts .dejavu { grid-column: 3; height: 52px; padding: 0 6px; border-radius: 999px;
+      width: 100%; min-width: 0; white-space: nowrap; }
     body.accueil .hero .acts .info[hidden] { display: none; }
-    @media (max-width: 359px) {
-      body.accueil .hero .acts .play { padding: 0 14px; }
-      body.accueil .hero .acts .dejavu { padding: 0 12px; }
-    }
+    body.accueil .hero .acts.no-trail { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    body.accueil .hero .acts.no-trail .dejavu { grid-column: 2; }
+    body.accueil .hero .acts .info svg { width: 22px; height: 22px; }
+    @media (max-width: 369px) { body.accueil .hero .acts .play svg { display: none; } }
     body.accueil .hero.hero-noimg .hero-body { justify-content: center; padding-bottom: 24px; }
     body.accueil .hero.hero-noimg h2 { font-size: 42px; line-height: 1.05; }
     body.accueil .hero.hero-poster .hero-logo,
@@ -465,7 +482,8 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 g";
+const APP_VERSION = "2026-12-24 h";
+const TRAILERICO = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10h16v10H4zM4 10 3 6.2 18.5 2.5l1 3.8zM8 5l3 3M13 3.8l3 3"/></svg>`;
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -847,7 +865,7 @@ function heroHtml(f, spin) {
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
         ${dejaVuHtml(f)}
         ${f.trailer
-          ? `<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`
+          ? `<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce">${TRAILERICO}</button>`
           : `<button class="btn info" data-act="open" data-t="${esc(f.titre)}" aria-label="Voir la fiche"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></button>`}
       </div>`}
     </div>
@@ -879,9 +897,9 @@ function swipeHtml(f) {
     <div class="hero-body">
       <div class="sw-titles"></div>
       <div class="sw-metas"></div>
-      <div class="acts">
+      <div class="acts${f.trailer ? "" : " no-trail"}">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
-        <button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"${f.trailer ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>
+        <button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"${f.trailer ? "" : " hidden"}>${TRAILERICO}</button>
         ${dejaVuHtml(f)}
       </div>
     </div>
@@ -1059,6 +1077,8 @@ function swipeSyncActs(f) {
     trail.setAttribute("data-t", f.titre);
     trail.hidden = !f.trailer;
   }
+  const acts = $("#swipe .acts");
+  if (acts) acts.classList.toggle("no-trail", !f.trailer);
 }
 function swipeSettle() {
   const f = swipeFilm(Math.round(swipe.cible));
@@ -1543,7 +1563,7 @@ function openDetail(t) {
   const headActs = [];
   if (!isSeen(f)) headActs.push(`<button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`);
   if (!isSeen(f)) { const dv = dejaVuHtml(f); if (dv) headActs.push(dv); }
-  if (f.trailer) headActs.push(`<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`);
+  if (f.trailer) headActs.push(`<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce">${TRAILERICO}</button>`);
   const acts = [];
   if (f.src === "ideas" || f.src === "wish") { if (f.src === "ideas") acts.push(`<button class="btn" data-act="promote" data-t="${esc(f.titre)}">Ajouter à la Watchlist</button><button class="btn danger" data-act="reject" data-t="${esc(f.titre)}">Écarter</button>`); }
   if (f.src === "watch") {
@@ -1595,10 +1615,18 @@ function openDetailPhone(f) {
     ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}">`
     : `<h2>${esc(f.titre)}</h2>`;
   const trailerBtn = f.trailer
-    ? `<button type="button" class="ft-trailer" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`
+    ? `<button type="button" class="ft-trailer" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce">${TRAILERICO}</button>`
     : "";
-  const play = (!isSeen(f) || f.trailer)
-    ? `<div class="ft-pair">${!isSeen(f) ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>` : ""}${trailerBtn}${!isSeen(f) ? dejaVuHtml(f) : ""}</div>`
+  const playBtn = !isSeen(f)
+    ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`
+    : "";
+  const dv = !isSeen(f) ? dejaVuHtml(f) : "";
+  let pairCls = "ft-pair";
+  if (isSeen(f) || (!dv && !f.trailer)) pairCls += " ft-solo";
+  else if (!dv && f.trailer) pairCls += " ft-stack";
+  else if (!f.trailer) pairCls += " no-trail";
+  const play = (playBtn || trailerBtn)
+    ? `<div class="${pairCls}">${playBtn}${trailerBtn}${dv}</div>`
     : "";
   const row = (label, value) => value ? `<div class="ft-row"><span>${esc(label)}</span><span>${value}</span></div>` : "";
   const abo = f.abo.length
