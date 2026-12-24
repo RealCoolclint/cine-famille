@@ -465,7 +465,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 f";
+const APP_VERSION = "2026-12-24 g";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -881,8 +881,8 @@ function swipeHtml(f) {
       <div class="sw-metas"></div>
       <div class="acts">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
-        ${dejaVuHtml(f)}
         <button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"${f.trailer ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>
+        ${dejaVuHtml(f)}
       </div>
     </div>
   </div>`;
@@ -1026,6 +1026,7 @@ function swipePaint() {
     const kind = swipeKind(shown);
     root.classList.remove("hero-nue", "hero-poster", "hero-noimg");
     root.classList.add(kind === "nue" ? "hero-nue" : kind === "poster" ? "hero-poster" : "hero-noimg");
+    swipeSyncActs(shown);
   }
   const titles = $("#swipe .sw-titles");
   if (titles) titles.classList.toggle("has-title", hasTitle);
@@ -1045,10 +1046,8 @@ function swipePaint() {
   if (pb && !pb.hidden) pb.style.opacity = String(fade);
   [-1, 0, 1, 2].forEach(off => swipePreload(swipeFilm(Math.round(swipe.cible) + off)));
 }
-function swipeSettle() {
-  const f = swipeFilm(Math.round(swipe.cible));
+function swipeSyncActs(f) {
   if (!f) return;
-  state.soir.pick = f.titre;
   const root = $("#swipe");
   const play = $("#swipe .play");
   const deja = $("#swipe .dejavu");
@@ -1060,6 +1059,11 @@ function swipeSettle() {
     trail.setAttribute("data-t", f.titre);
     trail.hidden = !f.trailer;
   }
+}
+function swipeSettle() {
+  const f = swipeFilm(Math.round(swipe.cible));
+  if (!f) return;
+  state.soir.pick = f.titre;
   swipeResetChrome();
 }
 function swipeTick(now) {
@@ -1594,7 +1598,7 @@ function openDetailPhone(f) {
     ? `<button type="button" class="ft-trailer" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`
     : "";
   const play = (!isSeen(f) || f.trailer)
-    ? `<div class="ft-pair">${!isSeen(f) ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>${dejaVuHtml(f)}` : ""}${trailerBtn}</div>`
+    ? `<div class="ft-pair">${!isSeen(f) ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>` : ""}${trailerBtn}${!isSeen(f) ? dejaVuHtml(f) : ""}</div>`
     : "";
   const row = (label, value) => value ? `<div class="ft-row"><span>${esc(label)}</span><span>${value}</span></div>` : "";
   const abo = f.abo.length
