@@ -386,6 +386,40 @@
       body.accueil .hero { height: 100lvh; min-height: 100lvh; }
       body.accueil #hero > .empty { min-height: 100lvh; }
     }
+    body.mur { background: #0b0a09; color: #f3efe8;
+      font-family: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body.mur main { max-width: none; padding: 0; }
+    body.mur .mur-bar { position: sticky; top: 0; z-index: 30; background: #0b0a09;
+      padding-top: calc(10px + env(safe-area-inset-top)); }
+    body.mur .mur-top { height: 44px; display: flex; align-items: center; justify-content: flex-end;
+      padding-right: calc(54px + env(safe-area-inset-right)); gap: 0; }
+    body.mur .mur-q { display: none; flex: 1; min-width: 0; margin: 0 8px 0 16px; padding: 6px 0; background: transparent;
+      border: 0; border-bottom: 1px solid #f3efe8; border-radius: 0; color: #f3efe8; font: inherit; font-size: 17px; }
+    body.mur .mur-bar.mur-qon .mur-q { display: block; }
+    body.mur .mur-ico { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #f3efe8;
+      display: inline-flex; align-items: center; justify-content: center; position: relative; }
+    body.mur .mur-ico svg { width: 20px; height: 20px; display: block; }
+    body.mur .mur-ico.mur-on::after { content: ""; position: absolute; top: 10px; right: 10px; width: 6px; height: 6px;
+      border-radius: 50%; background: #f3efe8; }
+    body.mur .mur-tabs { height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+    body.mur .mur-tabs button { border: 0; background: transparent; color: #8f8980; font: inherit; font-size: 15px; padding: 0; }
+    body.mur .mur-tabs button[aria-pressed="true"] { color: #f3efe8; }
+    body.mur .mur-filters { display: none; gap: 18px; padding: 0 24px 12px; }
+    body.mur .mur-bar.mur-fon .mur-filters { display: flex; }
+    body.mur .mur-filters select { flex: 1; min-width: 0; appearance: none; -webkit-appearance: none; background: transparent;
+      border: 0; border-bottom: 1px solid #8f8980; border-radius: 0; color: #f3efe8; font: inherit; font-size: 16px; padding: 8px 0; }
+    body.mur .mur-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+    body.mur .mur-tile { position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; padding: 0; border: 0;
+      background: #1a1815; overflow: hidden; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+    body.mur .mur-tile img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+    body.mur .mur-t { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 6px 8px; color: #f3efe8;
+      font-size: 12px; line-height: 1.25; text-align: center; opacity: 0;
+      background: linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0)); }
+    body.mur .mur-tile.held .mur-t, body.mur .mur-tile:focus .mur-t, body.mur .mur-tile.mur-noimg .mur-t { opacity: 1; }
+    body.mur .mur-tile.mur-noimg .mur-t { background: none; top: 0; display: flex; align-items: center; justify-content: center;
+      padding: 10px; }
+    body.mur .mur-empty { color: #8f8980; text-align: center; padding: 48px 24px; }
+    @media (hover: hover) { body.mur .mur-tile:hover .mur-t { opacity: 1; } }
   }
 </style>
 </head>
@@ -420,7 +454,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 b";
+const APP_VERSION = "2026-12-24 c";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -550,6 +584,10 @@ document.addEventListener("error", e => {
     t.closest(".poster").replaceWith(d);
   }
   if (t && t.tagName === "IMG" && t.closest && t.closest(".card.big")) t.remove();
+  if (t && t.tagName === "IMG" && t.closest && t.closest(".mur-tile")) {
+    t.closest(".mur-tile").classList.add("mur-noimg");
+    t.remove();
+  }
   if (t && t.classList && t.classList.contains("hero-bg")) {
     const hero = t.closest(".hero");
     const pic = t.closest("picture");
@@ -703,6 +741,7 @@ function render() {
   const v = { soiree: viewSoiree, catalogue: viewCatalogue, vus: viewVus, ajouter: viewAjouter, reglages: viewReglages }[state.view];
   document.body.classList.add("pret");
   document.body.classList.toggle("accueil", state.view === "soiree");
+  document.body.classList.toggle("mur", state.view === "catalogue");
   const sl = document.querySelector(".chips") ? document.querySelector(".chips").scrollLeft : 0;
   $("#app").innerHTML = v();
   if (document.querySelector(".chips")) document.querySelector(".chips").scrollLeft = sl;
@@ -1164,9 +1203,27 @@ function viewSoiree() {
   ${rails}</div>`;
 }
 
+let murQOpen = false, murFOpen = false;
 function viewCatalogue() {
   const c = state.cat;
   const n = s => state.films.filter(f => f.statut === s).length;
+  if (isPortrait()) {
+    const tabs = [["À voir", "À voir"], ["Idée", "Idées"], ["Envie", "Envies"], ["Vu en famille", "Vus"], ["", "Tous"]];
+    const filtOn = !!(c.plat || c.horizon);
+    return `<div class="mur-bar${murQOpen ? " mur-qon" : ""}${murFOpen ? " mur-fon" : ""}">
+      <div class="mur-top">
+        <input class="mur-q" type="search" id="q" placeholder="Chercher un film" value="${esc(c.q)}">
+        <button type="button" class="mur-ico" data-act="murq" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.2 4.2"/></svg></button>
+        <button type="button" class="mur-ico${filtOn ? " mur-on" : ""}" data-act="murf" aria-label="Filtres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+      </div>
+      <div class="mur-tabs">${tabs.map(p => `<button type="button" data-act="cstat" data-v="${esc(p[0])}" aria-pressed="${c.statut === p[0] ? "true" : "false"}">${esc(p[1])}</button>`).join("")}</div>
+      <div class="mur-filters">
+        <select data-c="plat"><option value="">Toutes plateformes</option><option value="*" ${c.plat === "*" ? "selected" : ""}>Sur nos abonnements</option>${SUBS.map(s => `<option ${c.plat === s[0] ? "selected" : ""}>${esc(s[0])}</option>`).join("")}</select>
+        <select data-c="horizon"><option value="">Tous horizons</option>${HORIZONS.map(h => `<option ${c.horizon === h ? "selected" : ""}>${h}</option>`).join("")}</select>
+      </div>
+    </div>
+    <div id="grid"></div>`;
+  }
   return `
   <div class="filters">
     <input type="search" id="q" placeholder="Chercher un titre" value="${esc(c.q)}">
@@ -1193,6 +1250,13 @@ function fillGrid() {
     }
     return true;
   }).sort((a, b) => a.titre.localeCompare(b.titre, "fr"));
+  if (isPortrait()) {
+    $("#grid").innerHTML = list.length ? `<div class="mur-grid">${list.map(f => {
+      const img = f.poster ? `<img src="${esc(f.poster)}" alt="" loading="lazy">` : "";
+      return `<button type="button" class="mur-tile${f.poster ? "" : " mur-noimg"}" data-act="open" data-t="${esc(f.titre)}" aria-label="${esc(f.titre)}">${img}<span class="mur-t" aria-hidden="true">${esc(f.titre)}</span></button>`;
+    }).join("")}</div>` : `<div class="mur-empty">Aucun film ici pour le moment.</div>`;
+    return;
+  }
   $("#grid").innerHTML = list.length ? `<div class="grid">${list.map(card).join("")}</div>` : `<div class="empty">Rien ici pour le moment.</div>`;
 }
 
@@ -1200,7 +1264,7 @@ function viewVus() {
   const vus = state.films.filter(isSeen)
     .sort((a, b) => String(b.derniere).localeCompare(String(a.derniere)) || a.titre.localeCompare(b.titre, "fr"));
   if (!vus.length) return `<div class="empty">Aucun film vu pour le moment.</div>`;
-  return `<div class="muted" style="margin-bottom:12px">${vus.length} films vus</div>
+  return `<div class="muted" style="margin-bottom:12px">${vus.length === 1 ? "1 film vu" : vus.length + " films vus"}</div>
   <div class="list">${vus.map(f => `<button class="row" data-act="open" data-t="${esc(f.titre)}">
     ${poster(f)}
     <div><div class="t">${esc(f.titre)}</div>
@@ -1467,6 +1531,14 @@ async function act(name, el) {
     case "close": closeModal(); break;
     case "overlay": if (el === event.target) closeModal(); break;
     case "cstat": state.cat.statut = d.v; render(); break;
+    case "murq": {
+      murQOpen = !murQOpen;
+      if (!murQOpen) state.cat.q = "";
+      render();
+      if (murQOpen) $("#q").focus();
+      break;
+    }
+    case "murf": murFOpen = !murFOpen; render(); break;
     case "pick": closeMenu(); if (state.view !== "soiree") { state.view = "soiree"; render(); } if (isPortrait() && $("#swipe")) swipeShuffle(); else doPick(); break;
     case "logfor": openLog(d.t); break;
     case "markseen": {
@@ -1572,6 +1644,41 @@ function doPick() {
 
 /* ---------- Événements ---------- */
 
+const murHold = { timer: 0, tile: null, x: 0, y: 0, held: false, block: false };
+function murHoldClear() {
+  if (murHold.timer) { clearTimeout(murHold.timer); murHold.timer = 0; }
+  if (murHold.tile) murHold.tile.classList.remove("held");
+  murHold.tile = null;
+  murHold.held = false;
+}
+document.addEventListener("pointerdown", e => {
+  murHold.block = false;
+  const tile = e.target.closest && e.target.closest(".mur-tile");
+  if (!tile || e.pointerType === "mouse") return;
+  murHoldClear();
+  murHold.tile = tile;
+  murHold.x = e.clientX;
+  murHold.y = e.clientY;
+  murHold.timer = setTimeout(() => {
+    murHold.timer = 0;
+    if (!murHold.tile) return;
+    murHold.held = true;
+    murHold.tile.classList.add("held");
+  }, 350);
+});
+document.addEventListener("pointermove", e => {
+  if (!murHold.tile) return;
+  if (Math.abs(e.clientX - murHold.x) > 8 || Math.abs(e.clientY - murHold.y) > 8) murHoldClear();
+});
+document.addEventListener("pointerup", () => {
+  if (murHold.held) murHold.block = true;
+  murHoldClear();
+});
+document.addEventListener("pointercancel", () => { murHoldClear(); });
+document.addEventListener("scroll", () => { if (murHold.tile) murHoldClear(); }, true);
+document.addEventListener("contextmenu", e => {
+  if (e.target.closest && e.target.closest(".mur-tile")) e.preventDefault();
+});
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-act]");
   if (!t) return;
@@ -1580,12 +1687,18 @@ document.addEventListener("click", e => {
   act(t.dataset.act, t);
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) { if ($("#player").innerHTML) closePlayer(); else if ($("#modal").innerHTML) closeModal(); else if (menuOpen) closeMenu(); } });
-window.matchMedia(PORTRAIT).addEventListener("change", () => { if (!isPortrait() && menuOpen) closeMenu(); if (document.body.classList.contains("pret") && state.view === "soiree") render(); });
+window.matchMedia(PORTRAIT).addEventListener("change", () => { if (!isPortrait() && menuOpen) closeMenu(); if (document.body.classList.contains("pret") && (state.view === "soiree" || state.view === "catalogue")) render(); });
 document.addEventListener("pointerdown", swipeOnDown);
 document.addEventListener("pointermove", swipeOnMove, { passive: false });
 document.addEventListener("pointerup", swipeOnUp);
 document.addEventListener("pointercancel", swipeOnUp);
 document.addEventListener("click", e => {
+  if (murHold.block) {
+    e.preventDefault();
+    e.stopPropagation();
+    murHold.block = false;
+    return;
+  }
   if (!swipe.blockClick) return;
   e.preventDefault();
   e.stopPropagation();
@@ -1629,6 +1742,8 @@ document.addEventListener("change", e => {
     state.soir.pick = null; render();
   } else if (t.dataset.c) {
     state.cat[t.dataset.c] = t.value; fillGrid();
+    const ico = document.querySelector("[data-act=murf]");
+    if (ico) ico.classList.toggle("mur-on", !!(state.cat.plat || state.cat.horizon));
   } else if (t.dataset.sub) {
     const set = new Set(state.subs);
     t.checked ? set.add(t.dataset.sub) : set.delete(t.dataset.sub);
