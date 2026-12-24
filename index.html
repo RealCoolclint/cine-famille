@@ -454,7 +454,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 c";
+const APP_VERSION = "2026-12-24 d";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -1323,7 +1323,40 @@ function viewReglages() {
 
 /* ---------- Fiche film et formulaires ---------- */
 
+const murBallet = { from: "", lock: false, timer: 0 };
+function murBalletArm(ms) {
+  murBallet.lock = true;
+  if (murBallet.timer) clearTimeout(murBallet.timer);
+  murBallet.timer = setTimeout(() => { murBallet.lock = false; murBallet.timer = 0; }, ms);
+}
+function murBalletClearStyles(ov, intro) {
+  if (ov) { ov.style.clipPath = ""; ov.style.transition = ""; ov.style.opacity = ""; }
+  if (intro) { intro.style.opacity = ""; intro.style.transform = ""; intro.style.transition = ""; }
+}
+function murClipInset(r) {
+  return "inset(" + r.top + "px " + (window.innerWidth - r.right) + "px " + (window.innerHeight - r.bottom) + "px " + r.left + "px)";
+}
+function murTileByTitle(titre) {
+  const tiles = document.querySelectorAll("#grid .mur-tile");
+  for (let i = 0; i < tiles.length; i++) if (tiles[i].dataset.t === titre) return tiles[i];
+  return null;
+}
+function murTileOnScreen(r) {
+  return r && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+}
+function murWaitBg(ov) {
+  const img = ov && ov.querySelector(".fiche-bg");
+  if (!img || typeof img.decode !== "function") return Promise.resolve();
+  return Promise.race([
+    img.decode().catch(() => {}),
+    new Promise(resolve => setTimeout(resolve, 250))
+  ]);
+}
+function murNextPaint() {
+  return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+}
 function openModal(html, cls) {
+  murBallet.from = "";
   $("#modal").innerHTML = `<div class="overlay" data-act="overlay"><div class="modal${cls ? " " + cls : ""}" role="dialog" aria-modal="true"><button class="x" data-act="close" aria-label="Fermer">×</button>${html}</div></div>`;
   if (cls && String(cls).indexOf("fiche-tel") >= 0) {
     const ov = $("#modal .overlay");
@@ -1334,7 +1367,64 @@ function openModal(html, cls) {
   }
   lockScroll();
 }
-function closeModal() { $("#modal").innerHTML = ""; lockScroll(); }
+function closeModal() { murBallet.from = ""; $("#modal").innerHTML = ""; lockScroll(); }
+async function openFromMur(titre, tile) {
+  const rect = tile.getBoundingClientRect();
+  murBalletArm(1200);
+  openDetail(titre);
+  const ov = $("#modal .overlay.ov-tel");
+  const intro = ov && ov.querySelector(".ft-intro");
+  if (!ov) { murBallet.lock = false; return; }
+  murBallet.from = titre;
+  ov.style.transition = "none";
+  ov.style.clipPath = murClipInset(rect);
+  if (intro) {
+    intro.style.transition = "none";
+    intro.style.opacity = "0";
+    intro.style.transform = "translateY(24px)";
+  }
+  await Promise.all([murWaitBg(ov), murNextPaint()]);
+  if (!$("#modal .overlay.ov-tel") || murBallet.from !== titre) return;
+  ov.style.transition = "clip-path .6s cubic-bezier(.2,.8,.2,1)";
+  ov.style.clipPath = "inset(0px 0px 0px 0px)";
+  if (intro) {
+    intro.style.transition = "opacity .45s cubic-bezier(.2,.8,.2,1) .22s, transform .6s cubic-bezier(.2,.8,.2,1) .22s";
+    intro.style.opacity = "1";
+    intro.style.transform = "translateY(0)";
+  }
+  murBalletArm(860);
+  setTimeout(() => {
+    if ($("#modal .overlay.ov-tel") === ov) murBalletClearStyles(ov, intro);
+  }, 860);
+}
+function closeFromMur() {
+  if (murBallet.lock) return;
+  const titre = murBallet.from;
+  const ov = $("#modal .overlay.ov-tel");
+  if (!titre || !ov || !isPortrait() || swipeReduce()) { closeModal(); return; }
+  const intro = ov.querySelector(".ft-intro");
+  const tile = murTileByTitle(titre);
+  const rect = tile ? tile.getBoundingClientRect() : null;
+  murBallet.from = "";
+  if (!murTileOnScreen(rect)) {
+    murBalletArm(280);
+    ov.style.transition = "opacity .25s";
+    ov.style.opacity = "0";
+    setTimeout(() => closeModal(), 250);
+    return;
+  }
+  murBalletArm(530);
+  ov.style.transition = "none";
+  ov.style.clipPath = "inset(0px 0px 0px 0px)";
+  ov.offsetWidth;
+  if (intro) {
+    intro.style.transition = "opacity .15s";
+    intro.style.opacity = "0";
+  }
+  ov.style.transition = "clip-path .5s cubic-bezier(.4,0,.2,1)";
+  ov.style.clipPath = murClipInset(rect);
+  setTimeout(() => closeModal(), 500);
+}
 const byTitle = t => state.films.find(f => f.titre === t);
 
 function trailerEmbed(f) {
@@ -1352,6 +1442,7 @@ function trailerEmbed(f) {
 }
 function openPlayer(f) {
   if (!f || !f.trailer) return;
+  murBallet.from = "";
   const t = trailerEmbed(f);
   $("#player").innerHTML = `<div class="pl-overlay" data-act="plclose" role="dialog" aria-modal="true" aria-label="Bande-annonce"><button class="pl-x" data-act="plclose" aria-label="Fermer la bande-annonce">×</button><div class="pl-box"><div class="pl-view"><iframe src="${t.src}" title="Bande-annonce" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><div class="pl-meta">${t.label ? `<span>${esc(t.label)}</span> · ` : ""}<a href="https://www.youtube.com/watch?v=${t.cle}" target="_blank" rel="noopener noreferrer">Ouvrir sur YouTube</a></div></div></div>`;
   lockScroll();
@@ -1521,14 +1612,20 @@ async function act(name, el) {
   switch (name) {
     case "menu": toggleMenu(); break;
     case "nav": closeMenu(); state.view = d.v; render(); window.scrollTo(0, 0); break;
-    case "open": openDetail(d.t); break;
+    case "open": {
+      if (murBallet.lock) break;
+      const tile = el.closest && el.closest(".mur-tile");
+      if (tile && isPortrait() && !swipeReduce() && $("#grid") && $("#grid").contains(tile)) openFromMur(d.t, tile);
+      else openDetail(d.t);
+      break;
+    }
     case "trailer": {
       const f = byTitle(d.t);
       if (f && f.trailer) openPlayer(f);
       break;
     }
     case "plclose": if (el === event.target || (el.classList && el.classList.contains("pl-x"))) closePlayer(); break;
-    case "close": closeModal(); break;
+    case "close": if (murBallet.from) closeFromMur(); else closeModal(); break;
     case "overlay": if (el === event.target) closeModal(); break;
     case "cstat": state.cat.statut = d.v; render(); break;
     case "murq": {
@@ -1686,13 +1783,23 @@ document.addEventListener("click", e => {
   window.event = e;
   act(t.dataset.act, t);
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) { if ($("#player").innerHTML) closePlayer(); else if ($("#modal").innerHTML) closeModal(); else if (menuOpen) closeMenu(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !state.writing) { if (murBallet.lock) return; if ($("#player").innerHTML) closePlayer(); else if ($("#modal").innerHTML) { if (murBallet.from) closeFromMur(); else closeModal(); } else if (menuOpen) closeMenu(); } });
 window.matchMedia(PORTRAIT).addEventListener("change", () => { if (!isPortrait() && menuOpen) closeMenu(); if (document.body.classList.contains("pret") && (state.view === "soiree" || state.view === "catalogue")) render(); });
 document.addEventListener("pointerdown", swipeOnDown);
 document.addEventListener("pointermove", swipeOnMove, { passive: false });
 document.addEventListener("pointerup", swipeOnUp);
 document.addEventListener("pointercancel", swipeOnUp);
+document.addEventListener("pointerdown", e => {
+  if (!murBallet.lock) return;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
 document.addEventListener("click", e => {
+  if (murBallet.lock) {
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   if (murHold.block) {
     e.preventDefault();
     e.stopPropagation();
