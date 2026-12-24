@@ -91,6 +91,8 @@
   .hero .acts { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; align-items: center; }
   .hero .acts .play, .fiche-head .acts .play { background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
     color: #fff; border: 0; border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; }
+  .dejavu { background: transparent; border: 1px solid rgba(243,239,232,.4); color: #f3efe8; font: inherit; font-weight: 600;
+    border-radius: 999px; padding: 9px 18px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
   .hero .acts .play svg, .fiche-head .acts .play svg { width: 16px; height: 16px; display: block; }
   .hero .acts .info, .fiche-head .acts .info { width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 0;
     background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -217,6 +219,8 @@
     font-size: 14px; color: #f3efe8; }
   .modal.fiche-tel .ft-play { height: 52px; padding: 0 22px; border: 0; border-radius: 999px; background: #f3efe8;
     color: #0b0a09; display: inline-flex; align-items: center; gap: 8px; font: inherit; }
+  .modal.fiche-tel .ft-pair { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; }
+  .modal.fiche-tel .dejavu { height: 52px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 600; }
   .modal.fiche-tel .ft-play svg { width: 16px; height: 16px; display: block; }
   .modal.fiche-tel .ft-main { padding: 16px 32px calc(16px + env(safe-area-inset-bottom)); }
   .modal.fiche-tel .ft-syn { margin: 0 0 18px; font-size: 17px; line-height: 1.6; color: #d8d3ca; }
@@ -336,9 +340,10 @@
     body.accueil .hero-genres, body.accueil .hero .sub, body.accueil .hero .acts .info { display: none; }
     body.accueil .hero-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0;
       color: #f3efe8; font-size: 15px; font-weight: 600; }
-    body.accueil .hero .acts { justify-content: center; margin-top: 18px; }
+    body.accueil .hero .acts { justify-content: center; margin-top: 18px; flex-wrap: nowrap; gap: 10px; }
     body.accueil .hero .acts .play { background: #f3efe8; color: #0b0a09; height: 52px; padding: 0 22px;
       border-radius: 999px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    body.accueil .hero .acts .dejavu { height: 52px; padding: 0 18px; border-radius: 999px; }
     body.accueil .hero.hero-noimg .hero-body { justify-content: center; padding-bottom: 24px; }
     body.accueil .hero.hero-noimg h2 { font-size: 42px; line-height: 1.05; }
     body.accueil .hero.hero-poster .hero-logo,
@@ -415,7 +420,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 a";
+const APP_VERSION = "2026-12-24 b";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -524,10 +529,16 @@ function buildFilms() {
 
 /* ---------- Petits composants ---------- */
 
+function isSeen(f) { return !!f && (f.statut === "Vu en famille" || f.statut === "Vu"); }
+function statutAffiche(s) { return s === "Vu en famille" ? "Vu" : (s || ""); }
+function dejaVuHtml(f) {
+  if (!f || isSeen(f) || f.statut === "À revoir") return "";
+  return `<button type="button" class="dejavu" data-act="markseen" data-t="${esc(f.titre)}">Déjà vu</button>`;
+}
 function poster(f, extra) {
   const ph = `<div class="poster ph" style="--h:${hue(f.titre)}"><span>${esc(f.titre)}</span></div>`;
   if (!f.poster) return ph;
-  const seen = f.statut === "Vu en famille" ? '<span class="seen">Vu</span>' : "";
+  const seen = isSeen(f) ? '<span class="seen">Vu</span>' : "";
   return `<div class="poster">${seen}<img class="p" loading="lazy" src="${esc(f.poster)}" alt="Affiche de ${esc(f.titre)}" data-t="${esc(f.titre)}" data-h="${hue(f.titre)}"></div>`;
 }
 document.addEventListener("error", e => {
@@ -784,6 +795,7 @@ function heroHtml(f, spin) {
       ${metaPort.length ? `<div class="hero-meta">${metaPort.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}
       ${spin ? "" : `<div class="acts">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
+        ${dejaVuHtml(f)}
         ${f.trailer
           ? `<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`
           : `<button class="btn info" data-act="open" data-t="${esc(f.titre)}" aria-label="Voir la fiche"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="8" r="1.1" fill="currentColor" stroke="none"/></svg></button>`}
@@ -819,6 +831,7 @@ function swipeHtml(f) {
       <div class="sw-metas"></div>
       <div class="acts">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
+        ${dejaVuHtml(f)}
       </div>
     </div>
   </div>`;
@@ -987,8 +1000,10 @@ function swipeSettle() {
   state.soir.pick = f.titre;
   const root = $("#swipe");
   const play = $("#swipe .play");
+  const deja = $("#swipe .dejavu");
   if (root) root.setAttribute("data-t", f.titre);
   if (play) play.setAttribute("data-t", f.titre);
+  if (deja) deja.setAttribute("data-t", f.titre);
   swipeResetChrome();
 }
 function swipeTick(now) {
@@ -1155,7 +1170,7 @@ function viewCatalogue() {
   return `
   <div class="filters">
     <input type="search" id="q" placeholder="Chercher un titre" value="${esc(c.q)}">
-    <div class="pills">${[["À voir", "À voir (" + n("À voir") + ")"], ["Idée", "Idées (" + n("Idée") + ")"], ["Envie", "Envies (" + n("Envie") + ")"], ["Vu en famille", "Vus (" + n("Vu en famille") + ")"], ["", "Tous"]]
+    <div class="pills">${[["À voir", "À voir (" + n("À voir") + ")"], ["Idée", "Idées (" + n("Idée") + ")"], ["Envie", "Envies (" + n("Envie") + ")"], ["Vu en famille", "Vus (" + state.films.filter(isSeen).length + ")"], ["", "Tous"]]
       .map(p => `<button class="pill ${c.statut === p[0] ? "on" : ""}" data-act="cstat" data-v="${esc(p[0])}">${esc(p[1])}</button>`).join("")}</div>
     <label><select data-c="plat"><option value="">Toutes plateformes</option><option value="*" ${c.plat === "*" ? "selected" : ""}>Sur nos abonnements</option>${SUBS.map(s => `<option ${c.plat === s[0] ? "selected" : ""}>${esc(s[0])}</option>`).join("")}</select></label>
     <label><select data-c="horizon"><option value="">Tous horizons</option>${HORIZONS.map(h => `<option ${c.horizon === h ? "selected" : ""}>${h}</option>`).join("")}</select></label>
@@ -1166,7 +1181,8 @@ function viewCatalogue() {
 function fillGrid() {
   const c = state.cat, q = c.q.trim().toLowerCase();
   const list = state.films.filter(f => {
-    if (c.statut && f.statut !== c.statut) return false;
+    if (c.statut === "Vu en famille") { if (!isSeen(f)) return false; }
+    else if (c.statut && f.statut !== c.statut) return false;
     if (c.horizon && f.horizon !== c.horizon) return false;
     if (q && !f.titre.toLowerCase().includes(q)) return false;
     if (c.plat === "*" && !f.mine.length) return false;
@@ -1181,14 +1197,14 @@ function fillGrid() {
 }
 
 function viewVus() {
-  const vus = state.films.filter(f => f.statut === "Vu en famille")
+  const vus = state.films.filter(isSeen)
     .sort((a, b) => String(b.derniere).localeCompare(String(a.derniere)) || a.titre.localeCompare(b.titre, "fr"));
   if (!vus.length) return `<div class="empty">Aucun film vu pour le moment.</div>`;
-  return `<div class="muted" style="margin-bottom:12px">${vus.length} film${vus.length > 1 ? "s" : ""} vu${vus.length > 1 ? "s" : ""} en famille</div>
+  return `<div class="muted" style="margin-bottom:12px">${vus.length} films vus</div>
   <div class="list">${vus.map(f => `<button class="row" data-act="open" data-t="${esc(f.titre)}">
     ${poster(f)}
     <div><div class="t">${esc(f.titre)}</div>
-    <div class="m">${esc(f.derniere ? "Vu le " + fmtDate(f.derniere) : "Date inconnue")}${f.remarques ? " · " + esc(f.remarques) : ""}</div></div>
+    <div class="m">${esc([f.derniere ? "Vu le " + fmtDate(f.derniere) : "", f.remarques || ""].filter(Boolean).join(" · "))}</div></div>
     <div class="score">${f.noteFamille != null ? fmtNote(f.noteFamille) : ""}</div></button>`).join("")}</div>`;
 }
 
@@ -1214,7 +1230,7 @@ function resultsHtml() {
   return state.results.map((r, i) => {
     const hit = watchHit(r.titre);
     const addBtn = hit
-      ? `<button class="btn small" disabled>${OKICO}${hit.statut === "Vu en famille" ? "Déjà vu en famille" : "Dans la watchlist"}</button>`
+      ? `<button class="btn small" disabled>${OKICO}${isSeen(hit) ? "Déjà vu" : "Dans la watchlist"}</button>`
       : `<button class="btn small primary" data-act="addwatch" data-i="${i}">Ajouter à la Watchlist</button>`;
     return `<div class="res">
     ${r.affiche ? `<div class="poster"><img class="p" src="${esc(r.affiche)}" alt="" data-t="${esc(r.titre)}" data-h="${hue(r.titre)}"></div>` : `<div class="poster ph" style="--h:${hue(r.titre)}"><span>${esc(r.titre)}</span></div>`}
@@ -1286,19 +1302,20 @@ function openDetail(t) {
   if (!f) return;
   const logs = f.logs.map(l => `<div class="kv">${esc(fmtDate(l.date))}${l.porte ? " · " + esc(l.porte) : ""} · ${PEOPLE.map(p => typeof l[p[0]] === "number" ? esc(p[1]) + " " + l[p[0]] : "").filter(Boolean).join(", ") || "sans note"}${l.scene ? "<br><i>" + esc(l.scene) + "</i>" : ""}</div>`).join("");
   const aboHtml = f.abo.length ? f.abo.map(n => `<span class="b ${f.mine.some(m => SUBS.find(s => s[0] === m)[1].test(n)) ? "sub" : ""}">${esc(n)}</span>`).join(" ") : '<span class="muted">Aucune plateforme d\'abonnement</span>';
-  const pills = [f.genre, f.statut, f.horizon].map(x => String(x || "").trim()).filter(Boolean);
+  const pills = [f.genre, statutAffiche(f.statut), f.horizon].map(x => String(x || "").trim()).filter(Boolean);
   const titre = f.logo
     ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}">`
     : `<h2>${esc(f.titre)}</h2>`;
   const meta = [f.annee, fmtMin(f.runtime)].filter(Boolean).join(" · ");
   const sub = `${esc(meta)}${meta && f.noteFamille != null ? " · " : ""}${f.noteFamille != null ? `<span class="note">★ ${esc(fmtNote(f.noteFamille))}</span>` : ""}`;
   const headActs = [];
-  if (f.statut !== "Vu en famille") headActs.push(`<button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`);
+  if (!isSeen(f)) headActs.push(`<button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`);
+  if (!isSeen(f)) { const dv = dejaVuHtml(f); if (dv) headActs.push(dv); }
   if (f.trailer) headActs.push(`<button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`);
   const acts = [];
   if (f.src === "ideas" || f.src === "wish") { if (f.src === "ideas") acts.push(`<button class="btn" data-act="promote" data-t="${esc(f.titre)}">Ajouter à la Watchlist</button><button class="btn danger" data-act="reject" data-t="${esc(f.titre)}">Écarter</button>`); }
   if (f.src === "watch") {
-    if (f.statut === "Vu en famille") acts.push(`<button class="btn" data-act="status" data-s="À revoir" data-t="${esc(f.titre)}">À revoir</button><button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
+    if (isSeen(f)) acts.push(`<button class="btn" data-act="status" data-s="À revoir" data-t="${esc(f.titre)}">À revoir</button><button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
     else if (f.statut === "À revoir") acts.push(`<button class="btn" data-act="status" data-s="À voir" data-t="${esc(f.titre)}">Remettre à voir</button>`);
   }
   acts.push(`<button class="btn small" data-act="fixposter" data-t="${esc(f.titre)}">Mauvaise affiche ?</button>`);
@@ -1332,7 +1349,7 @@ function detailActList(f) {
     if (f.src === "ideas") items.push({ act: "promote", label: "Ajouter à la Watchlist" }, { act: "reject", label: "Écarter" });
   }
   if (f.src === "watch") {
-    if (f.statut === "Vu en famille") items.push({ act: "status", s: "À revoir", label: "À revoir" }, { act: "status", s: "À voir", label: "Remettre à voir" });
+    if (isSeen(f)) items.push({ act: "status", s: "À revoir", label: "À revoir" }, { act: "status", s: "À voir", label: "Remettre à voir" });
     else if (f.statut === "À revoir") items.push({ act: "status", s: "À voir", label: "Remettre à voir" });
   }
   items.push({ act: "fixposter", label: "Mauvaise affiche ?" });
@@ -1345,8 +1362,8 @@ function openDetailPhone(f) {
   const titre = kind === "nue" && f.logo
     ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}">`
     : `<h2>${esc(f.titre)}</h2>`;
-  const play = f.statut !== "Vu en famille"
-    ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>`
+  const play = !isSeen(f)
+    ? `<div class="ft-pair"><button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>${dejaVuHtml(f)}</div>`
     : "";
   const row = (label, value) => value ? `<div class="ft-row"><span>${esc(label)}</span><span>${value}</span></div>` : "";
   const abo = f.abo.length
@@ -1371,7 +1388,7 @@ function openDetailPhone(f) {
     ${row("Où le voir", abo)}
     ${row("En location", f.loc.length ? esc(f.loc.join(", ")) : "")}
     ${row("Horizon", f.horizon ? esc(f.horizon) : "")}
-    ${row("Statut", f.statut ? esc(f.statut) : "")}
+    ${row("Statut", f.statut ? esc(statutAffiche(f.statut)) : "")}
     ${row("Note de la famille", f.noteFamille != null ? esc(fmtNote(f.noteFamille)) : "")}
     ${logs ? `<div class="ft-row"><span>Nos séances</span><span></span></div>${logs}` : ""}
     ${acts}
@@ -1452,6 +1469,15 @@ async function act(name, el) {
     case "cstat": state.cat.statut = d.v; render(); break;
     case "pick": closeMenu(); if (state.view !== "soiree") { state.view = "soiree"; render(); } if (isPortrait() && $("#swipe")) swipeShuffle(); else doPick(); break;
     case "logfor": openLog(d.t); break;
+    case "markseen": {
+      const f = byTitle(d.t);
+      if (!f) break;
+      await run(async () => {
+        await api("markSeen", { titre: f.titre, genre: f.genre, duree: f.duree, horizon: f.horizon });
+        closeModal(); await refreshAll();
+      }, "Marqué comme vu");
+      break;
+    }
     case "star": {
       const w = d.who, n = Number(d.n);
       rate[w] = rate[w] === n ? 0 : n;
@@ -1694,6 +1720,10 @@ async function demoApi(action, b) {
       const n = b.notes || {}, vals = ["martin", "marion", "nina", "samuel"].map(k => n[k]).filter(Boolean);
       d.log.push({ date: b.date, film: b.titre, porte: b.porte, martin: n.martin || "", marion: n.marion || "", nina: n.nina || "", samuel: n.samuel || "", moyenne: vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length * 10) / 10 : "", scene: b.scene, remarques: b.remarques });
       w(b.titre).statut = "Vu en famille"; return {};
+    }
+    case "markSeen": {
+      if (!w(b.titre)) { const i = d.ideas.find(x => x.titre === b.titre); if (i) { i.verdict = "Ajouté à la Watchlist"; d.watch.push({ titre: i.titre, genre: i.genre, duree: i.duree, horizon: i.horizon, statut: "À voir", ou: "", derniere: "", note: "", remarques: i.remarques }); } }
+      w(b.titre).statut = "Vu"; return {};
     }
     case "searchTmdb": return [{ id: 101, titre: b.q + " (démo)", annee: "2020", affiche: "", synopsis: "Résultat fictif en mode démonstration." }];
     case "setCatalogue": return {};
