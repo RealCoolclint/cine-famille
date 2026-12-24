@@ -174,9 +174,17 @@
     overflow: visible; padding: 0; }
   .modal.fiche-tel::before {
     content: ""; position: fixed; top: 0; left: 0; right: 0; z-index: 3; pointer-events: none;
-    height: calc(env(safe-area-inset-top, 0px) + 88px);
-    background: linear-gradient(to bottom, #0b0a09 0, #0b0a09 calc(env(safe-area-inset-top, 0px) + 56px), rgba(11,10,9,0) 100%);
-    opacity: 0; transition: opacity .25s ease;
+    height: calc(env(safe-area-inset-top, 0px) + 150px);
+    background: linear-gradient(to bottom,
+      rgba(11,10,9,.96) 0,
+      rgba(11,10,9,.92) calc(env(safe-area-inset-top, 0px) + 24px),
+      rgba(11,10,9,.80) calc(env(safe-area-inset-top, 0px) + 48px),
+      rgba(11,10,9,.60) calc(env(safe-area-inset-top, 0px) + 70px),
+      rgba(11,10,9,.38) calc(env(safe-area-inset-top, 0px) + 92px),
+      rgba(11,10,9,.19) calc(env(safe-area-inset-top, 0px) + 112px),
+      rgba(11,10,9,.06) calc(env(safe-area-inset-top, 0px) + 132px),
+      rgba(11,10,9,0) 100%);
+    opacity: 0; transition: opacity .4s ease;
   }
   .overlay.ov-tel.ft-scrolled .modal.fiche-tel::before { opacity: 1; }
   .overlay.ov-tel.ft-scrolled .modal.fiche-tel .x { background: transparent; }
@@ -407,7 +415,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-23 e";
+const APP_VERSION = "2026-12-24 a";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
