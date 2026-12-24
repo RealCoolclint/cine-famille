@@ -221,6 +221,9 @@
     color: #0b0a09; display: inline-flex; align-items: center; gap: 8px; font: inherit; }
   .modal.fiche-tel .ft-pair { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: nowrap; }
   .modal.fiche-tel .dejavu { height: 52px; padding: 0 18px; border-radius: 999px; font: inherit; font-weight: 600; }
+  .modal.fiche-tel .ft-trailer { width: 52px; height: 52px; flex: none; border: 0; border-radius: 50%;
+    background: rgba(243,239,232,.14); color: #f3efe8; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .modal.fiche-tel .ft-trailer svg { width: 20px; height: 20px; display: block; }
   .modal.fiche-tel .ft-play svg { width: 16px; height: 16px; display: block; }
   .modal.fiche-tel .ft-main { padding: 16px 32px calc(16px + env(safe-area-inset-bottom)); }
   .modal.fiche-tel .ft-syn { margin: 0 0 18px; font-size: 17px; line-height: 1.6; color: #d8d3ca; }
@@ -337,13 +340,21 @@
     body.accueil .hero-body .hero-logo, body.accueil .hero-body h2, body.accueil .hero-body button { pointer-events: auto; }
     body.accueil .hero-logo { object-position: center bottom; margin: 0 auto 12px; max-width: min(82%, 320px); }
     body.accueil .hero h2 { font-size: 36px; text-align: center; margin: 0 0 10px; }
-    body.accueil .hero-genres, body.accueil .hero .sub, body.accueil .hero .acts .info { display: none; }
+    body.accueil .hero-genres, body.accueil .hero .sub { display: none; }
     body.accueil .hero-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin: 0;
       color: #f3efe8; font-size: 15px; font-weight: 600; }
     body.accueil .hero .acts { justify-content: center; margin-top: 18px; flex-wrap: nowrap; gap: 10px; }
     body.accueil .hero .acts .play { background: #f3efe8; color: #0b0a09; height: 52px; padding: 0 22px;
       border-radius: 999px; backdrop-filter: none; -webkit-backdrop-filter: none; }
     body.accueil .hero .acts .dejavu { height: 52px; padding: 0 18px; border-radius: 999px; }
+    body.accueil .hero .acts .info { width: 52px; height: 52px; flex: none; border: 0; border-radius: 50%;
+      background: rgba(243,239,232,.14); color: #f3efe8; backdrop-filter: none; -webkit-backdrop-filter: none;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+    body.accueil .hero .acts .info[hidden] { display: none; }
+    @media (max-width: 359px) {
+      body.accueil .hero .acts .play { padding: 0 14px; }
+      body.accueil .hero .acts .dejavu { padding: 0 12px; }
+    }
     body.accueil .hero.hero-noimg .hero-body { justify-content: center; padding-bottom: 24px; }
     body.accueil .hero.hero-noimg h2 { font-size: 42px; line-height: 1.05; }
     body.accueil .hero.hero-poster .hero-logo,
@@ -454,7 +465,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-24 e";
+const APP_VERSION = "2026-12-24 f";
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
 const PEOPLE = [["martin", "Martin"], ["marion", "Marion"], ["nina", "Nina"], ["samuel", "Samuel"]];
@@ -871,6 +882,7 @@ function swipeHtml(f) {
       <div class="acts">
         <button class="btn play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>
         ${dejaVuHtml(f)}
+        <button class="btn info" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"${f.trailer ? "" : " hidden"}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>
       </div>
     </div>
   </div>`;
@@ -1040,9 +1052,14 @@ function swipeSettle() {
   const root = $("#swipe");
   const play = $("#swipe .play");
   const deja = $("#swipe .dejavu");
+  const trail = $("#swipe .info");
   if (root) root.setAttribute("data-t", f.titre);
   if (play) play.setAttribute("data-t", f.titre);
   if (deja) deja.setAttribute("data-t", f.titre);
+  if (trail) {
+    trail.setAttribute("data-t", f.titre);
+    trail.hidden = !f.trailer;
+  }
   swipeResetChrome();
 }
 function swipeTick(now) {
@@ -1573,8 +1590,11 @@ function openDetailPhone(f) {
   const titre = kind === "nue" && f.logo
     ? `<img class="hero-logo" src="${esc(f.logo)}" alt="${esc(f.titre)}">`
     : `<h2>${esc(f.titre)}</h2>`;
-  const play = !isSeen(f)
-    ? `<div class="ft-pair"><button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>${dejaVuHtml(f)}</div>`
+  const trailerBtn = f.trailer
+    ? `<button type="button" class="ft-trailer" data-act="trailer" data-t="${esc(f.titre)}" aria-label="Bande-annonce"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M10 8.4v7.2l6.2-3.6z"/></svg></button>`
+    : "";
+  const play = (!isSeen(f) || f.trailer)
+    ? `<div class="ft-pair">${!isSeen(f) ? `<button type="button" class="ft-play" data-act="logfor" data-t="${esc(f.titre)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>On le regarde</button>${dejaVuHtml(f)}` : ""}${trailerBtn}</div>`
     : "";
   const row = (label, value) => value ? `<div class="ft-row"><span>${esc(label)}</span><span>${value}</span></div>` : "";
   const abo = f.abo.length
@@ -1592,7 +1612,6 @@ function openDetailPhone(f) {
   </div>
   <div class="ft-main">
     <p class="ft-syn">${f.synopsis ? esc(f.synopsis) : "Pas de synopsis pour l'instant."}</p>
-    ${f.trailer ? `<button type="button" data-act="trailer" data-t="${esc(f.titre)}">Voir la bande-annonce</button>` : ""}
     ${row("Genre", f.genre ? esc(f.genre) : "")}
     ${row("Pourquoi ce film", f.pourquoi ? esc(f.pourquoi) : "")}
     ${row("Remarques", f.remarques ? esc(f.remarques) : "")}
