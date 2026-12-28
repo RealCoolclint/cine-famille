@@ -272,7 +272,8 @@
   .res .acts { margin-top: 0; align-items: center; }
 
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: #101216;
-    padding: 12px 20px; border-radius: 999px; font-weight: 600; z-index: 80; max-width: 90vw; }
+    padding: 12px 20px; border-radius: 999px; font-weight: 600; z-index: 80; width: max-content;
+    max-width: calc(100vw - 32px); text-align: center; }
   .toast.err { background: var(--warn); color: #fff; }
   .wait { position: fixed; inset: 0; z-index: 90; background: rgba(15,17,21,.78); display: flex; align-items: center; justify-content: center; }
   .wait-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 26px;
@@ -573,7 +574,7 @@
    Ciné en famille : appli web
    Les données viennent du Google Sheet via le script Apps Script.
    ============================================================ */
-const APP_VERSION = "2026-12-28 d";
+const APP_VERSION = "2026-12-28 e";
 const TRAILERICO = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 10h16v10H4zM4 10 3 6.2 18.5 2.5l1 3.8zM8 5l3 3M13 3.8l3 3"/></svg>`;
 const C = window.CONFIG || {};
 const SUBS = Object.keys(C.ABONNEMENTS || {}).map(n => [n, new RegExp(C.ABONNEMENTS[n], "i")]);
